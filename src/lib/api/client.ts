@@ -33,6 +33,7 @@ import type {
 	RelationshipCreate,
 	RelationshipRead
 } from '../types/note';
+import type { NoteLineEditRead, NoteLineEditReview } from '../types/note-line-edit';
 import type {
 	BillingCompleteRequest,
 	BillingCompleteResponse,
@@ -676,6 +677,28 @@ export class ApiClient {
 			body
 		});
 		return response.data;
+	}
+
+	/**
+	 * List pending line-edit proposals for a note.
+	 * GET /notes/{note_id}/edits. Requires Bearer auth.
+	 */
+	async listNoteEdits(noteId: number): Promise<NoteLineEditRead[]> {
+		const response = await this.request<NoteLineEditRead[]>(`/notes/${noteId}/edits`, {
+			method: 'GET'
+		});
+		return response.data;
+	}
+
+	/**
+	 * Accept or reject a pending line edit (MCP proposals).
+	 * POST /notes/{note_id}/edits/review. Requires Bearer auth.
+	 */
+	async reviewNoteEdit(noteId: number, body: NoteLineEditReview): Promise<void> {
+		await this.request<Record<string, never>>(`/notes/${noteId}/edits/review`, {
+			method: 'POST',
+			body
+		});
 	}
 
 	/**

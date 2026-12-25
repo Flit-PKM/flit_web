@@ -21,6 +21,8 @@
 	import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
 	import NoteCategoriesPanel from '$lib/components/notes/NoteCategoriesPanel.svelte';
 	import NoteDetailHeader from '$lib/components/notes/NoteDetailHeader.svelte';
+	import NoteSuggestionBodyEditor from '$lib/components/notes/NoteSuggestionBodyEditor.svelte';
+	import NoteTitleSuggestionHunk from '$lib/components/notes/NoteTitleSuggestionHunk.svelte';
 	import NoteRelationshipsPanel from '$lib/components/notes/NoteRelationshipsPanel.svelte';
 	import NoteColorSlider from '$lib/components/notes/NoteColorSlider.svelte';
 	import NoteSearchPopup from '$lib/components/notes/NoteSearchPopup.svelte';
@@ -29,6 +31,12 @@
 	import { buildRelatedTitleMap } from '$lib/utils/notes';
 	import { normalizeNoteRead } from '$lib/utils/notes';
 	import { normalizeNoteContent, normalizeNoteTitle } from '$lib/utils/note-detail';
+	import {
+		applyProposalToContent,
+		partitionNoteEdits,
+		proposalKey
+	} from '$lib/utils/note-suggestions';
+	import type { NoteLineEditRead } from '$lib/types/note-line-edit';
 	import { normalizeNoteColor, noteColorInlineStyle } from '$lib/utils/note-color';
 	import { publishNoteListSync } from '$lib/stores/noteListSync';
 	import type {
@@ -57,6 +65,7 @@
 	}
 
 	const AUTOSAVE_DEBOUNCE_MS = 30_000;
+	const EDITS_POLL_MS = 60_000;
 
 	let isLoading = $state(true);
 	let note = $state<NoteDetail | null>(null);
@@ -94,6 +103,10 @@
 	let saveInFlight: Promise<void> | null = null;
 	let saveStatus = $state<'idle' | 'saving' | 'saved' | 'error'>('idle');
 	let metaEditing = $state(false);
+	let pendingEdits = $state<NoteLineEditRead[]>([]);
+	let reviewBusyKey = $state<string | null>(null);
+	let editorContentKey = $state(0);
+	let titleProposedOverride = $state<string | null>(null);
 
 	function isTitleDirty(): boolean {
 		return normalizeNoteTitle(liveTitle) !== normalizeNoteTitle(lastSyncedTitle);
@@ -109,6 +122,147 @@
 
 	function isDirtyAgainstBaseline(): boolean {
 		return isTitleDirty() || isContentDirty() || isColorDirty();
+	}
+
+	let suggestionParts = $derived(partitionNoteEdits(pendingEdits));
+	let titleSuggestion = $derived(suggestionParts.title);
+	let bodySuggestions = $derived(suggestionParts.body);
+	let useSuggestionBodyEditor = $derived(bodySuggestions.length > 0);
+
+	function hydrateNoteFromRead(data: NoteDetail): void {
+		note = data;
+		liveTitle = data.title;
+		latestContent = data.content;
+		liveColor = normalizeNoteColor(data.color);
+		lastSyncedTitle = data.title;
+		lastSyncedContent = data.content;
+		lastSyncedColor = normalizeNoteColor(data.color);
+	}
+
+	async function fetchPendingEdits(noteId: number): Promise<void> {
+		try {
+			pendingEdits = await apiClient.listNoteEdits(noteId);
+			if (!pendingEdits.some((edit) => edit.slot_kind === 'title')) {
+				titleProposedOverride = null;
+			}
+		} catch (err) {
+			errorLogger.logDebug('Failed to load note edit proposals', {
+				noteId,
+				message: err instanceof Error ? err.message : String(err)
+			});
+		}
+	}
+
+	async function rejectProposal(edit: NoteLineEditRead): Promise<void> {
+		if (!note) return;
+		const key = proposalKey(edit);
+		if (!pendingEdits.some((item) => proposalKey(item) === key)) return;
+		reviewBusyKey = key;
+		saveError = '';
+		try {
+			await apiClient.reviewNoteEdit(note.id, {
+				action: 'reject',
+				slot_kind: edit.slot_kind,
+				anchor: edit.anchor
+			});
+			pendingEdits = pendingEdits.filter((item) => proposalKey(item) !== key);
+			if (edit.slot_kind === 'title') titleProposedOverride = null;
+		} catch (err) {
+			saveError = captureApiError(err, {
+				component: 'NoteDetail',
+				operation: 'rejectNoteEdit',
+				noteId: note.id,
+				slotKind: edit.slot_kind,
+				anchor: edit.anchor
+			});
+		} finally {
+			reviewBusyKey = null;
+		}
+	}
+
+	async function acceptProposal(edit: NoteLineEditRead, proposedText: string): Promise<void> {
+		if (!note) return;
+		const key = proposalKey(edit);
+		reviewBusyKey = key;
+		saveError = '';
+		try {
+			await ensureNotePersisted();
+			const agentText = edit.new_text ?? '';
+			const userModified = edit.op === 'delete' ? proposedText !== '' : proposedText !== agentText;
+
+			if (userModified) {
+				await apiClient.reviewNoteEdit(note.id, {
+					action: 'reject',
+					slot_kind: edit.slot_kind,
+					anchor: edit.anchor
+				});
+				const update: NoteUpdate = {};
+				if (edit.slot_kind === 'title') {
+					update.title = normalizeNoteTitle(proposedText);
+				} else {
+					const merged = applyProposalToContent(lastSyncedContent, edit, proposedText);
+					update.content = normalizeNoteContent(merged);
+				}
+				const updated = await apiClient.updateNote(note.id, update);
+				if (note) {
+					note = {
+						...note,
+						title: updated.title,
+						content: updated.content,
+						version: updated.version,
+						updated_at: updated.updated_at
+					};
+				}
+				liveTitle = updated.title;
+				latestContent = updated.content;
+				lastSyncedTitle = updated.title;
+				lastSyncedContent = updated.content;
+				publishNoteToList(updated);
+			} else {
+				await apiClient.reviewNoteEdit(note.id, {
+					action: 'accept',
+					slot_kind: edit.slot_kind,
+					anchor: edit.anchor
+				});
+				const refreshed = await apiClient.getNote(note.id);
+				const normalized: NoteDetail = {
+					...refreshed,
+					pinned: refreshed.pinned === true,
+					color: normalizeNoteColor(refreshed.color)
+				};
+				hydrateNoteFromRead(normalized);
+				publishNoteToList(refreshed);
+			}
+
+			await fetchPendingEdits(note.id);
+			editorContentKey += 1;
+			titleProposedOverride = null;
+		} catch (err) {
+			saveError = captureApiError(err, {
+				component: 'NoteDetail',
+				operation: 'acceptNoteEdit',
+				noteId: note.id,
+				slotKind: edit.slot_kind,
+				anchor: edit.anchor
+			});
+		} finally {
+			reviewBusyKey = null;
+		}
+	}
+
+	function onSuggestionAcceptedEdit(edit: NoteLineEditRead, value: string): void {
+		if (value !== edit.expected) {
+			void rejectProposal(edit);
+		}
+	}
+
+	function onTitleInput(value: string): void {
+		liveTitle = value;
+		const pendingTitle = titleSuggestion;
+		if (pendingTitle && normalizeNoteTitle(value) !== pendingTitle.expected) {
+			void rejectProposal(pendingTitle);
+		}
+		scheduleAutosave();
 	}
 
 	let notePageTinted = $derived(normalizeNoteColor(liveColor) !== '');
@@ -226,9 +380,12 @@
 	}
 
 	function onVisibilityChange(): void {
-		if (document.visibilityState !== 'hidden') return;
-		if (!note || !isDirtyAgainstBaseline()) return;
-		void ensureNotePersisted();
+		if (document.visibilityState === 'hidden') {
+			if (!note || !isDirtyAgainstBaseline()) return;
+			void ensureNotePersisted();
+			return;
+		}
+		if (note) void fetchPendingEdits(note.id);
 	}
 
 	beforeNavigate(async ({ cancel }) => {
@@ -368,6 +525,7 @@
 				note = r.data;
 				error = r.error;
 				relatedNoteTitles = r.relatedTitles;
+				if (r.data) void fetchPendingEdits(noteId);
 				if (!r.data) return;
 				const wantsAppendFlow =
 					current.url.searchParams.get('edit') === '1' ||
@@ -413,6 +571,13 @@
 		return () => {
 			void autosave.flush();
 		};
+	});
+
+	$effect(() => {
+		const id = note?.id;
+		if (!browser || !id || isLoading || error) return;
+		const poll = setInterval(() => void fetchPendingEdits(id), EDITS_POLL_MS);
+		return () => clearInterval(poll);
 	});
 
 	onMount(() => {
@@ -756,22 +921,52 @@
 				{isAppending}
 				{saveError}
 				{saveStatus}
-				onTitleChange={(value) => {
-					liveTitle = value;
-					scheduleAutosave();
-				}}
+				pendingSuggestionCount={pendingEdits.length}
+				onTitleChange={onTitleInput}
 				onAppend={appendNoteFromDetail}
 				onTogglePin={() => void toggleNotePinned()}
 				onDelete={deleteNote}
 			/>
 
+			{#if titleSuggestion}
+				<div class="note-title-suggestion">
+					<NoteTitleSuggestionHunk
+						edit={titleSuggestion}
+						acceptedTitle={liveTitle}
+						proposedTitle={titleProposedOverride ?? titleSuggestion.new_text ?? ''}
+						{reviewBusyKey}
+						onAcceptedEdit={(value) => onTitleInput(value)}
+						onProposedInput={(value) => (titleProposedOverride = value)}
+						onAccept={() =>
+							void acceptProposal(
+								titleSuggestion,
+								titleProposedOverride ?? titleSuggestion.new_text ?? ''
+							)}
+						onReject={() => void rejectProposal(titleSuggestion)}
+					/>
+				</div>
+			{/if}
+
 			<div class="note-detail__body">
 				{#if browser}
-					{#key note.id}
-						{#if NoteBodyEditor}
+					{#key `${note.id}-${editorContentKey}`}
+						{#if useSuggestionBodyEditor}
+							<NoteSuggestionBodyEditor
+								noteId={note.id}
+								contentSeedKey={editorContentKey}
+								content={latestContent}
+								acceptedContent={lastSyncedContent}
+								edits={bodySuggestions}
+								{reviewBusyKey}
+								onChange={onEditorContentChange}
+								onAcceptedEdit={onSuggestionAcceptedEdit}
+								onProposedAccept={(edit, proposed) => void acceptProposal(edit, proposed)}
+								onReject={(edit) => void rejectProposal(edit)}
+							/>
+						{:else if NoteBodyEditor}
 							<NoteBodyEditor
 								noteId={note.id}
-								initialContent={note.content}
+								initialContent={latestContent}
 								onChange={onEditorContentChange}
 							/>
 						{:else}

@@ -10,6 +10,7 @@
 		isAppending = false,
 		saveError = '',
 		saveStatus = 'idle' as 'idle' | 'saving' | 'saved' | 'error',
+		pendingSuggestionCount = 0,
 		onTitleChange,
 		onAppend,
 		onTogglePin,
@@ -21,6 +22,7 @@
 		isAppending?: boolean;
 		saveError?: string;
 		saveStatus?: 'idle' | 'saving' | 'saved' | 'error';
+		pendingSuggestionCount?: number;
 		onTitleChange: (value: string) => void;
 		onAppend: () => void;
 		onTogglePin: () => void;
@@ -72,6 +74,11 @@
 			/>
 		</div>
 		<div class="note-detail__actions">
+			{#if pendingSuggestionCount > 0}
+				<span class="note-detail__suggestion-badge" role="status">
+					{pendingSuggestionCount} AI suggestion{pendingSuggestionCount === 1 ? '' : 's'}
+				</span>
+			{/if}
 			{#if statusLabel}
 				<span class="note-save-status" role="status" aria-live="polite">{statusLabel}</span>
 			{/if}

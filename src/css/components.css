@@ -1391,6 +1391,128 @@
 		outline-offset: 2px;
 	}
 
+	.note-suggestion-body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		width: 100%;
+	}
+
+	.note-suggestion-body__hint {
+		margin: 0 0 0.5rem;
+	}
+
+	.note-suggestion-body__plain {
+		display: block;
+		margin: 0;
+	}
+
+	.note-suggestion-body__plain-input {
+		width: 100%;
+		resize: none;
+		overflow: hidden;
+		border: none;
+		border-radius: 0.25rem;
+		background: transparent;
+		padding: 0.35rem 0.5rem;
+		font-family: ui-sans-serif, system-ui, sans-serif;
+		font-size: 1rem;
+		line-height: 1.5;
+		color: var(--color-ink);
+		box-sizing: border-box;
+	}
+
+	.note-suggestion-body__plain-input:focus-visible {
+		outline: 2px solid color-mix(in oklab, var(--color-blue) 35%, transparent);
+		outline-offset: 1px;
+	}
+
+	.note-suggestion-hunk {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		padding: 0.5rem 0.65rem;
+		border-radius: 0.5rem;
+		border: 1px solid color-mix(in oklab, var(--color-mid-grey) 35%, transparent);
+		background: color-mix(in oklab, var(--color-canvas) 92%, var(--color-mid-grey));
+	}
+
+	.note-suggestion-hunk--stale {
+		opacity: 0.85;
+		border-style: dashed;
+	}
+
+	.note-suggestion-hunk__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.35rem 0.75rem;
+	}
+
+	.note-suggestion-hunk__label {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-ink);
+	}
+
+	.note-suggestion-hunk__stale {
+		font-size: 0.75rem;
+		color: var(--color-mid-grey);
+	}
+
+	.note-suggestion-hunk__chips {
+		display: flex;
+		gap: 0.35rem;
+		margin-left: auto;
+	}
+
+	.note-suggestion-hunk__field {
+		display: block;
+		margin: 0;
+	}
+
+	.note-suggestion-hunk__field--accepted .note-suggestion-hunk__textarea {
+		background: color-mix(in oklab, var(--color-gold) 22%, var(--color-canvas));
+		border: 1px solid color-mix(in oklab, var(--color-gold) 45%, transparent);
+	}
+
+	.note-suggestion-hunk__field--proposed .note-suggestion-hunk__textarea {
+		background: color-mix(in oklab, var(--color-green) 18%, var(--color-canvas));
+		border: 1px solid color-mix(in oklab, var(--color-green) 40%, transparent);
+	}
+
+	.note-suggestion-hunk__textarea {
+		width: 100%;
+		min-height: 1.75rem;
+		resize: none;
+		overflow: hidden;
+		border-radius: 0.35rem;
+		padding: 0.4rem 0.55rem;
+		font-family: ui-monospace, ui-sans-serif, system-ui, monospace;
+		font-size: 0.9375rem;
+		line-height: 1.45;
+		color: var(--color-ink);
+		box-sizing: border-box;
+	}
+
+	.note-suggestion-hunk__textarea:focus-visible {
+		outline: 2px solid color-mix(in oklab, var(--color-blue) 45%, transparent);
+		outline-offset: 1px;
+	}
+
+	.note-title-suggestion {
+		margin: 0.5rem 0 0.75rem;
+	}
+
+	.note-detail__suggestion-badge {
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: color-mix(in oklab, var(--color-green) 55%, var(--color-ink));
+		align-self: center;
+		margin-right: 0.5rem;
+		white-space: nowrap;
+	}
+
 	.confirm-dialog {
 		max-width: 28rem;
 		margin: auto;
