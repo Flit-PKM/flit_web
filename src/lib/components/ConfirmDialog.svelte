@@ -28,10 +28,10 @@
 		onkeydown={(e) => e.key === 'Escape' && resolveConfirmDialog(false)}
 		tabindex="-1"
 	>
-		<div class="card confirm-dialog" role="document">
-			<h2 id="confirm-dialog-title" class="section-title--muted">Confirm</h2>
+		<div class="card dialog stack" role="document">
+			<h2 id="confirm-dialog-title" class="section-title section-title--muted">Confirm</h2>
 			<p>{message}</p>
-			<div class="confirm-dialog__actions">
+			<div class="cluster cluster--end mt-md">
 				<button type="button" class="btn btn-secondary" onclick={() => resolveConfirmDialog(false)}>
 					Cancel
 				</button>

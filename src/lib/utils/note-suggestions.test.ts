@@ -4,6 +4,7 @@ import {
 	buildBodyEditorRows,
 	isLineEditStale,
 	partitionNoteEdits,
+	reanchorPendingEditsAfterAccept,
 	splitNoteLines
 } from './note-suggestions';
 import type { NoteLineEditRead } from '$lib/types/note-line-edit';
@@ -66,5 +67,68 @@ describe('note-suggestions', () => {
 
 	it('splitNoteLines normalizes CRLF', () => {
 		expect(splitNoteLines('a\r\nb')).toEqual(['a', 'b']);
+	});
+
+	it('splitNoteLines matches empty content to no lines', () => {
+		expect(splitNoteLines('')).toEqual([]);
+	});
+
+	it('insert_after at start is not stale when expected is empty', () => {
+		const edit = baseEdit({
+			slot_kind: 'insert_after',
+			anchor: -1,
+			op: 'insert_after',
+			expected: '',
+			new_text: 'new'
+		});
+		expect(isLineEditStale(edit, '', [])).toBe(false);
+	});
+
+	it('marks stale when line expected does not match accepted body', () => {
+		const edit = baseEdit({ anchor: 42, expected: 'old', op: 'replace' });
+		const lines = Array.from({ length: 43 }, (_, i) => (i === 42 ? 'new' : `line${i}`));
+		expect(isLineEditStale(edit, '', lines)).toBe(true);
+	});
+
+	it('reanchors later insert_after when an earlier insert is accepted', () => {
+		const accepted = baseEdit({
+			slot_kind: 'insert_after',
+			anchor: 0,
+			op: 'insert_after',
+			expected: 'line0',
+			new_text: 'inserted'
+		});
+		const later = baseEdit({
+			slot_kind: 'insert_after',
+			anchor: 1,
+			op: 'insert_after',
+			expected: 'line1',
+			new_text: 'second'
+		});
+		const pending = reanchorPendingEditsAfterAccept([accepted], [accepted, later]);
+		expect(pending).toHaveLength(1);
+		expect(pending[0]?.anchor).toBe(2);
+		expect(pending[0]?.expected).toBe('line1');
+	});
+
+	it('second insert not stale on accepted body after first insert accept', () => {
+		const accepted = baseEdit({
+			slot_kind: 'insert_after',
+			anchor: 0,
+			op: 'insert_after',
+			expected: 'line0',
+			new_text: 'inserted'
+		});
+		const later = baseEdit({
+			slot_kind: 'insert_after',
+			anchor: 1,
+			op: 'insert_after',
+			expected: 'line1',
+			new_text: 'second'
+		});
+		const content = applyProposalToContent('line0\nline1\nline2', accepted);
+		const pending = reanchorPendingEditsAfterAccept([accepted], [accepted, later]);
+		const lines = splitNoteLines(content);
+		expect(isLineEditStale(pending[0]!, '', lines)).toBe(false);
 	});
 });

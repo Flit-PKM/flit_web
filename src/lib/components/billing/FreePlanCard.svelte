@@ -29,7 +29,7 @@
 	>
 		{@render cardInner()}
 		{#if showCta}
-			<span class="plan-card__cta">Get started free</span>
+			<span class="btn btn-primary">Get started free</span>
 		{/if}
 	</button>
 {:else}
@@ -46,15 +46,11 @@
 
 {#snippet cardInner()}
 	{#if isCurrent}
-		<span class="plan-card__badge">Current plan</span>
+		<span class="badge">Current plan</span>
 	{/if}
-	<div class="plan-card__main">
-		<div class="plan-card__head">
-			<h3 class="plan-card__title">Free</h3>
-			<p class="plan-card__price">$0</p>
-		</div>
-		<div class="plan-card__description">
-			<p>Notes in the browser. Upgrade for sync, encryption, and MCP access.</p>
-		</div>
+	<div class="cluster cluster--between w-full">
+		<h3>Free</h3>
+		<p class="heavy">$0</p>
 	</div>
+	<p class="muted">Notes in the browser. Upgrade for sync, encryption, and MCP access.</p>
 {/snippet}

@@ -76,7 +76,7 @@
 
 <div>
 	<span class="card__label--muted">Subscription</span>
-	<div class="card__row flex-start">
+	<div class="cluster cluster--start">
 		<span
 			class="badge badge--{formattedStatus.badgeVariant}"
 			role="status"

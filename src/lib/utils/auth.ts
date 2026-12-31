@@ -175,11 +175,9 @@ export function validateProfileForm(
 
 	const passwordChanging = !!(data.newPassword || data.confirmNewPassword);
 
-	// Password change validation (only when setting a new password); uses validation.ts
+	// Password change validation (only when setting a new password); uses validation.ts.
+	// Current password is not validated here — the API requires it only when the account already has one.
 	if (passwordChanging) {
-		if (!data.currentPassword?.trim()) {
-			errors.currentPassword = 'Current password is required to change your password';
-		}
 		const newPasswordErr = validateField(data.newPassword ?? '', {
 			required: true,
 			rules: [validationRules.minLength(8), validationRules.password()]

@@ -264,25 +264,15 @@
 	}
 </script>
 
-<SeoHead
-	title="Profile - Flit Web"
-	description="Manage your Flit Web account and notes."
-/>
+<SeoHead title="Profile - Flit Web" description="Manage your Flit Web account and notes." />
 
 <h1>Profile</h1>
 
 {#if isLoading}
 	<div class="loading">
 		<span class="loading__spinner" aria-hidden="true">
-			<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-				<circle
-					class="loading__spinner-inner"
-					cx="12"
-					cy="12"
-					r="10"
-					stroke="currentColor"
-					stroke-width="4"
-				></circle>
+			<svg viewBox="0 0 24 24">
+				<circle class="loading__spinner-inner" cx="12" cy="12" r="10"></circle>
 				<path
 					class="loading__spinner-path"
 					fill="currentColor"
@@ -293,16 +283,13 @@
 		<span>Loading your profile...</span>
 	</div>
 {:else if $currentUser}
-	<div class="page-subhead card__row card__row--between">
+	<div class="cluster mt-sm mb-md cluster--between">
 		<p class="card__meta">Account, billing, and connected apps.</p>
-		<div class="card__row">
+		<div class="cluster">
 			<a href={resolve('/billing')} class="btn btn-secondary">Billing</a>
 			<button onclick={handleLogout} class="btn">
-				<svg class="icon_sm" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+				<svg class="icon_sm" viewBox="0 0 24 24">
 					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="2"
 						d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
 					/>
 				</svg>
@@ -311,7 +298,7 @@
 		</div>
 	</div>
 
-	<div class="profile-stack">
+	<div class="stack stack--sections">
 		{#if successMessage}
 			<div class="alert alert--success" role="alert">
 				<svg class="alert__icon" viewBox="0 0 20 20" fill="currentColor">
@@ -330,9 +317,9 @@
 			<form class="card" onsubmit={handleSubmit} novalidate>
 				<!-- Account Information Section -->
 				<h2>Account</h2>
-				<div class="card__column">
+				<div class="stack">
 					<!-- Username Field -->
-					<div class="card__row card__row--start">
+					<div class="cluster cluster--start">
 						<label for="username" class="label-inline-end"> Username </label>
 						<input
 							id="username"
@@ -355,7 +342,7 @@
 					</div>
 
 					<!-- Email Field -->
-					<div class="card__row card__row--start">
+					<div class="cluster cluster--start">
 						<label for="email" class="label-inline-end"> Email address </label>
 						<input
 							id="email"
@@ -378,7 +365,7 @@
 					</div>
 
 					<!-- Color Scheme Preference -->
-					<div class="card__column">
+					<div class="stack">
 						<span class="card__label">Color scheme</span>
 						<p class="card__meta">How Flit looks</p>
 						<div class="color-scheme-picker">
@@ -396,11 +383,8 @@
 									disabled={isSaving}
 								/>
 								<div class="radio-card__content">
-									<svg class="icon_md" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+									<svg class="icon_md" viewBox="0 0 24 24">
 										<path
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											stroke-width="2"
 											d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
 										/>
 									</svg>
@@ -422,11 +406,8 @@
 									disabled={isSaving}
 								/>
 								<div class="radio-card__content">
-									<svg class="icon_md" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+									<svg class="icon_md" viewBox="0 0 24 24">
 										<path
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											stroke-width="2"
 											d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
 										/>
 									</svg>
@@ -448,11 +429,8 @@
 									disabled={isSaving}
 								/>
 								<div class="radio-card__content">
-									<svg class="icon_md" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+									<svg class="icon_md" viewBox="0 0 24 24">
 										<path
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											stroke-width="2"
 											d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
 										/>
 									</svg>
@@ -464,7 +442,7 @@
 					</div>
 
 					<!-- Account Status (entitlement: subscription or access-code grant) -->
-					<div class="card__column">
+					<div class="stack">
 						<div>
 							<span class="card__label--muted">Account status</span>
 							<div>
@@ -481,7 +459,7 @@
 						</div>
 						<div>
 							<span class="card__label--muted">Email</span>
-							<div class="card__row flex-start">
+							<div class="cluster cluster--start">
 								<span
 									class="badge {$currentUser.is_verified ? 'badge--positive' : 'badge--muted'}"
 									role="status"
@@ -498,16 +476,9 @@
 										aria-label="Send verification email"
 									>
 										{#if verifyEmailLoading}
-											<span class="loading__spinner loading__spinner--mr-sm" aria-hidden="true">
-												<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-													<circle
-														class="loading__spinner-inner"
-														cx="12"
-														cy="12"
-														r="10"
-														stroke="currentColor"
-														stroke-width="4"
-													></circle>
+											<span class="loading__spinner loading__spinner--gap" aria-hidden="true">
+												<svg viewBox="0 0 24 24">
+													<circle class="loading__spinner-inner" cx="12" cy="12" r="10"></circle>
 													<path
 														class="loading__spinner-path"
 														fill="currentColor"
@@ -554,8 +525,8 @@
 				</div>
 
 				<!-- Password Change Section -->
-				<div class="card__column">
-					<div class="card__row">
+				<div class="stack">
+					<div class="cluster">
 						<h2>Password</h2>
 						<button type="button" onclick={togglePasswordChange} class="btn">
 							{showPasswordChange ? 'Cancel' : 'Change password'}
@@ -575,7 +546,7 @@
 						/>
 
 						<!-- New Password -->
-						<div class="card__row">
+						<div class="cluster">
 							<label for="newPassword"> New password </label>
 							<div>
 								<input
@@ -599,26 +570,15 @@
 									aria-label={showNewPassword ? 'Hide password' : 'Show password'}
 								>
 									{#if showNewPassword}
-										<svg class="icon_sm" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+										<svg class="icon_sm" viewBox="0 0 24 24">
 											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
 												d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L8.05 8.05m1.829 1.829l4.242 4.242M12 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-1.563 3.029m-5.858-.908a3 3 0 01-4.243-4.243"
 											/>
 										</svg>
 									{:else}
-										<svg class="icon_sm" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+										<svg class="icon_sm" viewBox="0 0 24 24">
+											<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
 											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-											/>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
 												d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
 											/>
 										</svg>
@@ -631,10 +591,7 @@
 								{@const level = Math.min(4, Math.max(0, newPasswordStrength))}
 								<div class="strength-bar">
 									<div class="strength-bar__track">
-										<div
-											class="strength-bar__fill strength-bar__fill--{level}"
-											style="width: {(level / 4) * 100}%"
-										></div>
+										<div class="strength-bar__fill strength-bar__fill--{level}"></div>
 									</div>
 									<span class="strength-bar__label strength-bar__label--{level}">
 										{newPasswordStrengthLabel}
@@ -654,7 +611,7 @@
 						</div>
 
 						<!-- Confirm New Password -->
-						<div class="card__row">
+						<div class="cluster">
 							<label for="confirmNewPassword"> Confirm new password </label>
 							<div>
 								<input
@@ -680,26 +637,15 @@
 									aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
 								>
 									{#if showConfirmPassword}
-										<svg class="icon_sm" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+										<svg class="icon_sm" viewBox="0 0 24 24">
 											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
 												d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L8.05 8.05m1.829 1.829l4.242 4.242M12 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-1.563 3.029m-5.858-.908a3 3 0 01-4.243-4.243"
 											/>
 										</svg>
 									{:else}
-										<svg class="icon_sm" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+										<svg class="icon_sm" viewBox="0 0 24 24">
+											<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
 											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
-												d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-											/>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												stroke-width="2"
 												d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
 											/>
 										</svg>
@@ -719,19 +665,12 @@
 				<GeneralErrorAlert message={generalError} />
 
 				<!-- Submit Button -->
-				<div class="card__row">
+				<div class="cluster">
 					<button type="submit" disabled={isSaving} class="btn btn-primary">
 						{#if isSaving}
-							<span class="loading__spinner loading__spinner--mr-md" aria-hidden="true">
-								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-									<circle
-										class="loading__spinner-inner"
-										cx="12"
-										cy="12"
-										r="10"
-										stroke="currentColor"
-										stroke-width="4"
-									></circle>
+							<span class="loading__spinner loading__spinner--gap" aria-hidden="true">
+								<svg viewBox="0 0 24 24">
+									<circle class="loading__spinner-inner" cx="12" cy="12" r="10"></circle>
 									<path
 										class="loading__spinner-path"
 										fill="currentColor"
@@ -769,7 +708,7 @@
 				</div>
 			{/if}
 			{#if feedbackSuccess}
-				<div class="alert alert--success alert--mb-md" role="alert">
+				<div class="alert alert--success mb-md" role="alert">
 					<svg class="alert__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
 						<path
 							fill-rule="evenodd"
@@ -780,7 +719,7 @@
 					<p class="alert__message">{feedbackSuccess}</p>
 				</div>
 			{/if}
-			<div class="card__column">
+			<div class="stack">
 				<div class="form-group">
 					<label for="feedback-content">Message</label>
 					<textarea
@@ -792,7 +731,7 @@
 						class="input wide textarea-resize-y"
 					></textarea>
 				</div>
-				<div class="card__row">
+				<div class="cluster">
 					<button
 						type="button"
 						class="btn btn-primary"
@@ -814,7 +753,7 @@
 	<h2>Sign in required</h2>
 	<div class="card">
 		<p>Sign in to view your profile.</p>
-		<div class="card__row">
+		<div class="cluster">
 			<a href={resolve('/login')} class="btn btn-primary">Sign In</a>
 		</div>
 	</div>

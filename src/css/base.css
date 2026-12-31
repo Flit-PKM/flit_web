@@ -42,9 +42,11 @@
 		color: var(--color-ink-neutral);
 		text-decoration: none;
 	}
+
 	a:hover {
 		color: var(--color-link);
 	}
+
 	hr {
 		width: 100%;
 		color: var(--color-mid-grey);
@@ -74,6 +76,10 @@
 		border-color: var(--color-blue);
 	}
 
+	textarea {
+		field-sizing: content;
+	}
+
 	li:has(input[type='checkbox']) {
 		display: flex;
 		align-items: flex-start;
@@ -85,10 +91,12 @@
 		margin-right: 1rem;
 		accent-color: var(--color-link);
 	}
+
 	ol {
 		list-style: decimal;
 		margin-left: 3rem;
 	}
+
 	ul {
 		list-style: disc;
 		margin-left: 3rem;
@@ -98,6 +106,23 @@
 		cursor: pointer;
 		border: none;
 		background: transparent;
+	}
+
+	svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	svg[fill='currentColor'] {
+		fill: currentColor;
+		stroke: none;
+	}
+
+	.contents {
+		display: contents;
 	}
 
 	.visually-hidden {

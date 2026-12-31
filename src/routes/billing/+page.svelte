@@ -123,7 +123,7 @@
 	monthly, or yearly at 15% off.
 </p>
 
-<div class="profile-stack">
+<div class="stack stack--sections">
 	<BillingSection {guestMode} {autoCheckoutProductId} bind:subscriptionActive />
 	{#if !guestMode && !subscriptionActive}
 		<AccessCodeSection />

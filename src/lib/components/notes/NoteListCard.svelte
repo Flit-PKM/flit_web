@@ -31,14 +31,13 @@
 	} = $props();
 
 	let accentColor = $derived(normalizeNoteColor(note.color));
-	let accentStyle = $derived(
-		accentColor
-			? `--note-accent: color-mix(in oklab, ${accentColor} 42%, var(--flit-card-bg))`
-			: undefined
-	);
 </script>
 
-<div class="note-list__card" class:note-list__card--accent={!!accentColor} style={accentStyle}>
+<div
+	class="note-list__card"
+	class:note-list__card--accent={!!accentColor}
+	style:--note-accent={accentColor || undefined}
+>
 	<a href={resolve(`/notes/${note.id}`)} class="note-list__main-link">
 		<h2 class="note-list__title">{note.title}</h2>
 		{#if showPreview}
@@ -59,11 +58,8 @@
 			onclick={onToggleOptions}
 		>
 			<span class="visually-hidden">Open options for {note.title}</span>
-			<svg class="icon_sm" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+			<svg class="icon_sm" viewBox="0 0 24 24">
 				<path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					stroke-width="2"
 					d="M12 6.75a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm0 6.5a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm0 6.5a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z"
 				/>
 			</svg>

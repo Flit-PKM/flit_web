@@ -36,8 +36,8 @@
 		aria-labelledby="note-search-title"
 		onclick={(e) => e.target === e.currentTarget && onClose()}
 	>
-		<div class="card note-search-dialog" role="document">
-			<h2 id="note-search-title" class="section-title--muted">Select note to link</h2>
+		<div class="card dialog stack" role="document">
+			<h2 id="note-search-title" class="section-title section-title--muted">Select note to link</h2>
 			<input
 				bind:this={inputEl}
 				type="text"
@@ -49,19 +49,19 @@
 			{#if error}
 				<p class="form-group__error" role="alert">{error}</p>
 			{/if}
-			<div class="note-search-dialog__scroll">
+			<div class="surface surface--scroll stack stack--tight">
 				{#if loading}
 					<p class="card__empty">Loading…</p>
 				{:else if results.length === 0}
 					<p class="card__empty">{query.trim() ? 'No notes found.' : 'Type to search.'}</p>
 				{:else}
-					<ul class="note-search-dialog__list">
+					<ul class="list-plain stack stack--tight">
 						{#each results as n (n.id)}
 							<li>
 								<button
 									type="button"
 									onclick={() => onSelect(n)}
-									class="btn btn-secondary w-full flex flex-start text-left"
+									class="btn btn-secondary btn--start w-full"
 								>
 									<span>{n.title}</span>
 									<span class="card__meta">#{n.id}</span>
@@ -71,7 +71,7 @@
 					</ul>
 				{/if}
 			</div>
-			<div class="note-search-dialog__actions">
+			<div class="cluster cluster--end">
 				<button type="button" onclick={onClose} class="btn btn-secondary">Cancel</button>
 			</div>
 		</div>

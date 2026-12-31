@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_NOTE_HUE,
 	normalizeNoteColor,
-	noteColorStyleVars,
 	noteHexToHue,
 	noteHueToHex,
 	isValidNoteHex
@@ -33,13 +32,5 @@ describe('note-color utilities', () => {
 	it('returns default hue for empty or invalid hex', () => {
 		expect(noteHexToHue('')).toBe(DEFAULT_NOTE_HUE);
 		expect(noteHexToHue('blue')).toBe(DEFAULT_NOTE_HUE);
-	});
-
-	it('returns empty style vars when color is unset', () => {
-		expect(noteColorStyleVars('')).toEqual({});
-		expect(noteColorStyleVars('#AABBCC')).toEqual({
-			'--note-accent': '#AABBCC',
-			'--note-page-tint': '#AABBCC'
-		});
 	});
 });

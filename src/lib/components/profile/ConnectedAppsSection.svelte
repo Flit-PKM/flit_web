@@ -283,24 +283,21 @@
 </script>
 
 <div class="card">
-	<div class="notes-transfer__header">
-		<div class="notes-transfer__header-title">
+	<div class="cluster cluster--between cluster--align-start mb-md">
+		<div class="grow">
 			<h2>Connected apps</h2>
-			<p class="card__meta connections__subtitle">
+			<p class="card__meta mt-xs">
 				Pair a Flit app with a code, or connect MCP clients with OAuth or a Bearer token.
 			</p>
 		</div>
 		<button
 			type="button"
-			class="btn btn--compact notes-transfer__help-btn"
+			class="btn btn--compact shrink-0"
 			onclick={() => (showConnectionsHelp = true)}
 			aria-label="Open connected apps help"
 		>
-			<svg class="icon_sm" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+			<svg class="icon_sm" viewBox="0 0 24 24" aria-hidden="true">
 				<path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					stroke-width="2"
 					d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
 				/>
 			</svg>
@@ -317,7 +314,7 @@
 					clip-rule="evenodd"
 				/>
 			</svg>
-			<div class="alert__message card__block">
+			<div class="alert__message stack stack--tight">
 				{#if connectedAppsError}
 					<p>{connectedAppsError}</p>
 				{/if}
@@ -342,15 +339,8 @@
 	{#if listLoading}
 		<div class="loading loading--muted">
 			<span class="loading__spinner" aria-hidden="true">
-				<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-					<circle
-						class="loading__spinner-inner"
-						cx="12"
-						cy="12"
-						r="10"
-						stroke="currentColor"
-						stroke-width="4"
-					></circle>
+				<svg viewBox="0 0 24 24">
+					<circle class="loading__spinner-inner" cx="12" cy="12" r="10"></circle>
 					<path
 						class="loading__spinner-path"
 						fill="currentColor"
@@ -361,27 +351,27 @@
 			<span>Loading connections…</span>
 		</div>
 	{:else}
-		<div class="connections__groups">
+		<div class="stack stack--spacious">
 			<section aria-labelledby="connections-native-heading">
-				<h3 id="connections-native-heading" class="connections__group-title">Native apps</h3>
+				<h3 id="connections-native-heading" class="section-title section-title--sm">Native apps</h3>
 				{#if activeConnectedApps.length > 0 || inactiveConnectedApps.length > 0}
-					<ul class="connections__list">
+					<ul class="stack stack--tight list-plain">
 						{#each activeConnectedApps as app, index (`native-${app.id}-${index}`)}
-							<li class="connections__row">
-								<div class="connections__row-main">
-									<p class="connections__row-title">{app.app_name || app.device_name}</p>
-									<p class="connections__row-meta">
+							<li class="surface surface--inset cluster cluster--between cluster--align-start">
+								<div class="stack stack--tight grow">
+									<p class="card__label">{app.app_name || app.device_name}</p>
+									<p class="card__meta">
 										{app.device_name}
 										{#if app.platform}
-											<span class="profile-status-dot">•</span>
+											<span aria-hidden="true">•</span>
 											{app.platform}
 										{/if}
 									</p>
-									<p class="connections__row-meta">
+									<p class="card__meta">
 										Connected {formatProfileDate(app.created_at)}
 									</p>
 								</div>
-								<div class="connections__row-side">
+								<div class="stack stack--tight stack--end shrink-0">
 									<span class="badge badge--positive">Active</span>
 									<button
 										type="button"
@@ -402,27 +392,27 @@
 						{/each}
 					</ul>
 					{#if inactiveConnectedApps.length > 0}
-						<details class="connections__inactive mt-sm">
+						<details class="disclosure mt-sm">
 							<summary class="card__meta">
 								Inactive devices ({inactiveConnectedApps.length})
 							</summary>
-							<ul class="connections__list connections__inactive-list">
+							<ul class="stack stack--tight list-plain mt-sm">
 								{#each inactiveConnectedApps as app, index (`native-inactive-${app.id}-${index}`)}
-									<li class="connections__row">
-										<div class="connections__row-main">
-											<p class="connections__row-title">{app.app_name || app.device_name}</p>
-											<p class="connections__row-meta">
+									<li class="surface surface--inset cluster cluster--between cluster--align-start">
+										<div class="stack stack--tight grow">
+											<p class="card__label">{app.app_name || app.device_name}</p>
+											<p class="card__meta">
 												{app.device_name}
 												{#if app.platform}
-													<span class="profile-status-dot">•</span>
+													<span aria-hidden="true">•</span>
 													{app.platform}
 												{/if}
 											</p>
-											<p class="connections__row-meta">
+											<p class="card__meta">
 												Connected {formatProfileDate(app.created_at)}
 											</p>
 										</div>
-										<div class="connections__row-side">
+										<div class="stack stack--tight stack--end shrink-0">
 											<span class="badge badge--muted">Inactive</span>
 										</div>
 									</li>
@@ -436,7 +426,7 @@
 			</section>
 
 			{#if activePanel === 'none'}
-				<div class="connections__native-action">
+				<div class="mt-xs">
 					<button
 						type="button"
 						class="btn btn-primary"
@@ -454,40 +444,42 @@
 			{/if}
 
 			<section aria-labelledby="connections-mcp-access-heading">
-				<h3 id="connections-mcp-access-heading" class="connections__group-title">MCP Access</h3>
-				<p class="card__meta connections__mcp-intro">
+				<h3 id="connections-mcp-access-heading" class="section-title section-title--sm">
+					MCP Access
+				</h3>
+				<p class="card__meta mt-xs">
 					Connect MCP-compatible agents and tools to your notes using this server URL. Authenticate
 					with OAuth when your tool supports it, or create a Bearer token below.
 				</p>
-				<p class="connections__mcp-url">
-					<code class="connections__mcp-url-code">{mcpServerUrl}</code>
+				<p class="mb-md">
+					<code class="code-inline">{mcpServerUrl}</code>
 				</p>
 				{#if mcpAccessItems.length > 0}
-					<ul class="connections__list">
+					<ul class="stack stack--tight list-plain">
 						{#each mcpAccessItems as item, index (item.kind === 'oauth' ? `oauth-${item.connection.id}-${index}` : `bearer-${item.key.id}-${index}`)}
-							<li class="connections__row">
-								<div class="connections__row-main">
+							<li class="surface surface--inset cluster cluster--between cluster--align-start">
+								<div class="stack stack--tight grow">
 									{#if item.kind === 'oauth'}
 										{@const label = getOAuthConnectionLabel(item.connection)}
-										<p class="connections__row-title">{label}</p>
-										<p class="connections__row-meta">Scope: {item.connection.scopes}</p>
-										<p class="connections__row-meta">
+										<p class="card__label">{label}</p>
+										<p class="card__meta">Scope: {item.connection.scopes}</p>
+										<p class="card__meta">
 											Connected {formatProfileDate(item.connection.created_at)} · Expires {formatProfileDate(
 												item.connection.expires_at
 											)}
 										</p>
 									{:else}
-										<p class="connections__row-title">{item.key.name}</p>
-										<p class="connections__row-meta">{item.key.key_prefix}…</p>
-										<p class="connections__row-meta">Scope: {item.key.scopes}</p>
-										<p class="connections__row-meta">
+										<p class="card__label">{item.key.name}</p>
+										<p class="card__meta">{item.key.key_prefix}…</p>
+										<p class="card__meta">Scope: {item.key.scopes}</p>
+										<p class="card__meta">
 											Created {formatProfileDate(item.key.created_at)} · {formatLastUsed(
 												item.key.last_used_at
 											)}
 										</p>
 									{/if}
 								</div>
-								<div class="connections__row-side">
+								<div class="stack stack--tight stack--end shrink-0">
 									<span
 										class="badge {item.kind === 'oauth' ? 'badge--positive' : 'badge--muted'}"
 										role="status"
@@ -536,21 +528,25 @@
 	{/if}
 
 	{#if activePanel === 'native-code' && connectCode}
-		<div class="connections__panel" role="region" aria-label="Connection code">
+		<div
+			class="surface surface--panel stack stack--roomy"
+			role="region"
+			aria-label="Connection code"
+		>
 			{#if connectCodeError}
 				<div class="alert alert--error" role="alert">
 					<p class="alert__message">{connectCodeError}</p>
 				</div>
 			{/if}
 			<p class="card__meta">Enter this code in the native app you want to connect to Flit Core.</p>
-			<div class="connections__secret" aria-label="Connection code">{connectCode}</div>
+			<div class="surface surface--secret" aria-label="Connection code">{connectCode}</div>
 			{#if connectCodeExpiresIn != null && connectCodeExpiresIn > 0}
 				{@const minutes = Math.ceil(connectCodeExpiresIn / 60)}
 				<p class="card__meta">
 					This code expires in {minutes} minute{minutes === 1 ? '' : 's'}.
 				</p>
 			{/if}
-			<div class="connections__panel-actions">
+			<div class="cluster cluster--center">
 				<button
 					type="button"
 					class="btn"
@@ -579,12 +575,16 @@
 			</div>
 		</div>
 	{:else if activePanel === 'mcp-reveal' && revealedApiKey}
-		<div class="connections__panel" role="region" aria-label="New Bearer token">
+		<div
+			class="surface surface--panel stack stack--roomy"
+			role="region"
+			aria-label="New Bearer token"
+		>
 			<p class="card__meta">
 				Copy this Bearer token now. It will not be shown again - only the prefix is stored.
 			</p>
-			<div class="connections__secret" aria-label="Bearer token">{revealedApiKey}</div>
-			<div class="connections__panel-actions">
+			<div class="surface surface--secret" aria-label="Bearer token">{revealedApiKey}</div>
+			<div class="cluster cluster--center">
 				<button type="button" class="btn" onclick={handleCopyApiKey} aria-label="Copy Bearer token">
 					{apiKeyCopied ? 'Copied!' : 'Copy'}
 				</button>
@@ -594,8 +594,12 @@
 			</div>
 		</div>
 	{:else if activePanel === 'mcp-create'}
-		<div class="connections__panel" role="region" aria-label="Create Bearer token">
-			<form class="card__column" onsubmit={handleCreateMcpKey}>
+		<div
+			class="surface surface--panel stack stack--roomy"
+			role="region"
+			aria-label="Create Bearer token"
+		>
+			<form class="stack" onsubmit={handleCreateMcpKey}>
 				<div class="form-group">
 					<label for="mcp-key-name">Key name</label>
 					<input
@@ -611,11 +615,7 @@
 				</div>
 				<div class="form-group">
 					<span id="mcp-key-scope-label" class="card__label">Access</span>
-					<div
-						class="connections__scope-picker"
-						role="radiogroup"
-						aria-labelledby="mcp-key-scope-label"
-					>
+					<div class="grid-pair" role="radiogroup" aria-labelledby="mcp-key-scope-label">
 						<label
 							class="radio-card"
 							class:radio-card--selected={mcpKeyScope === 'read'}
@@ -659,7 +659,7 @@
 						<p class="alert__message">{mcpCreateError}</p>
 					</div>
 				{/if}
-				<div class="connections__panel-actions">
+				<div class="cluster cluster--center">
 					<button
 						type="submit"
 						class="btn btn-primary"
@@ -691,7 +691,7 @@
 	{/if}
 
 	{#if activePanel === 'none'}
-		<div class="connections__actions">
+		<div class="cluster mt-md">
 			<button
 				type="button"
 				class="btn btn-secondary"
@@ -715,9 +715,11 @@
 		onkeydown={handleConnectionsHelpKeydown}
 		onclick={(e) => e.target === e.currentTarget && closeConnectionsHelp()}
 	>
-		<div class="card notes-transfer-help" role="document">
-			<div class="notes-transfer__header">
-				<h2 id="connected-apps-help-title" class="section-title--muted">Connected apps help</h2>
+		<div class="card dialog dialog--wide dialog--tall stack" role="document">
+			<div class="cluster cluster--between">
+				<h2 id="connected-apps-help-title" class="section-title section-title--muted">
+					Connected apps help
+				</h2>
 				<button
 					type="button"
 					class="btn btn--compact"
@@ -728,10 +730,10 @@
 				</button>
 			</div>
 
-			<div class="notes-transfer-help__body">
+			<div class="stack stack--spacious">
 				<section>
-					<h3 class="notes-transfer-help__heading">Native apps</h3>
-					<ul class="notes-transfer-help__list">
+					<h3 class="section-title section-title--sm">Native apps</h3>
+					<ul class="list">
 						<li>
 							Click <code>+ Connect Native App</code> to generate a short-lived pairing code.
 						</li>
@@ -750,8 +752,8 @@
 				</section>
 
 				<section>
-					<h3 class="notes-transfer-help__heading">MCP with OAuth flow</h3>
-					<ul class="notes-transfer-help__list">
+					<h3 class="section-title section-title--sm">MCP with OAuth flow</h3>
+					<ul class="list">
 						<li>MCP endpoints are hosted under <code>{mcpServerUrl}</code>.</li>
 						<li>
 							Authorize your mcp tool and choose the scope you need: <code>read</code> or
@@ -766,8 +768,8 @@
 				</section>
 
 				<section>
-					<h3 class="notes-transfer-help__heading">MCP with Bearer tokens</h3>
-					<ul class="notes-transfer-help__list">
+					<h3 class="section-title section-title--sm">MCP with Bearer tokens</h3>
+					<ul class="list">
 						<li>
 							Click <code>+ Request Bearer Token</code> and choose the scope you need:
 							<code>read</code> or <code>read &amp; write</code>.
@@ -782,7 +784,7 @@
 				</section>
 			</div>
 
-			<div class="confirm-dialog__actions">
+			<div class="cluster cluster--end mt-md">
 				<button type="button" class="btn btn-primary" onclick={closeConnectionsHelp}>Got it</button>
 			</div>
 		</div>

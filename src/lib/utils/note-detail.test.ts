@@ -17,7 +17,7 @@ const baseRelationship: Omit<RelationshipRead, 'note_a_id' | 'note_b_id'> = {
 describe('note-detail utilities', () => {
 	it('normalizes title and content for autosave comparisons', () => {
 		expect(normalizeNoteTitle('  Hello  ')).toBe('Hello');
-		expect(normalizeNoteContent('line1\r\nline2\n')).toBe('line1\nline2');
+		expect(normalizeNoteContent('line1\r\nline2\n')).toBe('line1\nline2\n');
 	});
 
 	it('formats directional follows_on relationship labels', () => {

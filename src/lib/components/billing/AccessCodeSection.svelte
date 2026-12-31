@@ -38,7 +38,7 @@
 <div class="card">
 	<h2>Access code</h2>
 	{#if $currentUser?.access_grant}
-		<div class="alert alert--success card__block" role="status">
+		<div class="alert alert--success stack stack--tight" role="status">
 			<p class="card__label">
 				Access active until {formatProfileDate($currentUser.access_grant.expires_at)}
 			</p>
@@ -61,7 +61,7 @@
 			</div>
 		{/if}
 		{#if accessCodeSuccess}
-			<div class="alert alert--success alert--mb-md" role="alert">
+			<div class="alert alert--success mb-md" role="alert">
 				<svg class="alert__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
 					<path
 						fill-rule="evenodd"
@@ -77,7 +77,7 @@
 				e.preventDefault();
 				handleActivateAccessCode();
 			}}
-			class="card__row card__row--start"
+			class="cluster cluster--start"
 		>
 			<div class="form-group form-group--mb-none">
 				<label for="access-code-input" class="visually-hidden">Access code</label>

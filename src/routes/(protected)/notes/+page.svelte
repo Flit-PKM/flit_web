@@ -583,7 +583,7 @@
 		<span>Loading notes...</span>
 	</div>
 {:else if error}
-	<div class="card card__block">
+	<div class="card stack stack--tight">
 		<p class="section-title">Could not load notes</p>
 		<p class="card__meta">{error}</p>
 		{#if failedCreateNoteId != null}
@@ -600,7 +600,7 @@
 {:else if notes.length === 0}
 	{#if hasActiveFilters}
 		<p class="card__meta">No notes match your filters.</p>
-		<button type="button" onclick={clearFilters} class="notes-toolbar__text">Clear filters</button>
+		<button type="button" onclick={clearFilters} class="btn-text">Clear filters</button>
 	{:else}
 		<p class="card__meta">Nothing here yet.</p>
 	{/if}
@@ -669,7 +669,7 @@
 		<p class="muted">Loading more notes...</p>
 	{/if}
 	{#if hasMore && !isLoading && !isLoadingMore}
-		<div class="card__row card__row--center mt-sm">
+		<div class="cluster cluster--center mt-sm">
 			<button type="button" class="btn btn-secondary" onclick={() => loadMoreNotes()}>
 				Load more notes
 			</button>

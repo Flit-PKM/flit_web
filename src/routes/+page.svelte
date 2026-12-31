@@ -60,21 +60,19 @@
 <header class="hero">
 	<h1>Flit</h1>
 	<p class="card__meta">Simple notes. Effective when you need them.</p>
-	<p>
-		A place for your notes — write, organize, and find them later. Sync when you want a backup.
-	</p>
+	<p>A place for your notes — write, organize, and find them later. Sync when you want a backup.</p>
 </header>
 
 <div>
 	<div class="card small">
 		{#if $isAuthenticated && $currentUser}
-			<div class="landing__stack">
+			<div class="stack stack--spacious stack--center">
 				<h3>Welcome back, {$currentUser.email}</h3>
 				<p class="card__meta">You’re signed in.</p>
 				<a href={resolve('/profile')} class="btn btn-primary">View Profile</a>
 			</div>
 		{:else}
-			<div class="landing__stack">
+			<div class="stack stack--spacious stack--center">
 				<h3>Get started</h3>
 				<p class="card__meta">Create an account or sign in to use your notes.</p>
 				<AuthCredentialsForm />
@@ -82,20 +80,18 @@
 		{/if}
 	</div>
 
-	<div class="landing__highlights">
-		<article class="landing__tile">
+	<div class="stack stack--divided mt-xl">
+		<article class="stack">
 			<h3>Notes that stay out of the way</h3>
-			<p>
-				Write, edit, and keep going. Markdown, categories, and links — without extra ceremony.
-			</p>
+			<p>Write, edit, and keep going. Markdown, categories, and links — without extra ceremony.</p>
 		</article>
 
-		<article class="landing__tile">
+		<article class="stack">
 			<h3>Yours</h3>
 			<p>Your account, your notes. Encryption in transit and at rest.</p>
 		</article>
 
-		<article class="landing__tile">
+		<article class="stack">
 			<h3>Take them with you</h3>
 			<p>Import and export Markdown. Sync across devices on Flit Core, including MCP access.</p>
 		</article>

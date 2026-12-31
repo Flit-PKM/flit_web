@@ -34,9 +34,9 @@
 	} = $props();
 </script>
 
-<div class="notes-toolbar">
-	<div class="notes-toolbar__row">
-		<div class="notes-toolbar__search">
+<div class="stack stack--roomy mb-md w-full">
+	<div class="cluster cluster--roomy w-full">
+		<div class="filter-search">
 			<label class="visually-hidden" for="notes-search">Search notes</label>
 			<input
 				id="notes-search"
@@ -47,7 +47,7 @@
 				class="input wide"
 			/>
 		</div>
-		<div class="notes-toolbar__category">
+		<div class="filter-category">
 			<label class="visually-hidden" for="category-filter">Category</label>
 			<select
 				id="category-filter"
@@ -66,24 +66,24 @@
 		</button>
 		<button
 			type="button"
-			class="notes-toolbar__text"
+			class="btn-text"
 			aria-expanded={showCategoryTools}
 			onclick={onToggleCategories}
 		>
 			Categories
 		</button>
 		{#if hasActiveFilters}
-			<button type="button" onclick={onClearFilters} class="notes-toolbar__text">Clear</button>
+			<button type="button" onclick={onClearFilters} class="btn-text">Clear</button>
 		{/if}
 	</div>
 
 	{#if showCategoryTools}
-		<div class="notes-toolbar__row">
+		<div class="cluster">
 			<button
 				type="button"
 				onclick={onDeleteSelectedCategory}
 				disabled={selectedCategoryId === undefined || isCategoryBusy}
-				class="notes-toolbar__text"
+				class="btn-text"
 			>
 				Delete selected
 			</button>
@@ -91,8 +91,8 @@
 	{/if}
 
 	{#if hasActiveFilters}
-		<div class="notes-toolbar__row">
-			<span class="notes-toolbar__label">Filtering by</span>
+		<div class="cluster">
+			<span class="card__label">Filtering by</span>
 			{#if searchQuery}
 				<span class="badge badge--primary">Search: "{searchQuery}"</span>
 			{/if}

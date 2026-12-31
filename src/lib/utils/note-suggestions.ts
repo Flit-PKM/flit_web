@@ -1,7 +1,12 @@
 import type { NoteLineEditRead } from '$lib/types/note-line-edit';
 
+/** Match Flit Core `split_lines` (empty content → no lines). */
 export function splitNoteLines(content: string): string[] {
-	return content.replace(/\r\n/g, '\n').split('\n');
+	const normalized = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+	if (normalized === '') {
+		return [];
+	}
+	return normalized.split('\n');
 }
 
 export function joinNoteLines(lines: string[]): string {
@@ -10,6 +15,85 @@ export function joinNoteLines(lines: string[]): string {
 
 export function proposalKey(edit: Pick<NoteLineEditRead, 'slot_kind' | 'anchor'>): string {
 	return `${edit.slot_kind}:${edit.anchor}`;
+}
+
+const TITLE_ANCHOR = -1;
+
+/** Match Core `service.note_line_edit._shift_pending_anchor_after_accept`. */
+export function shiftPendingAnchorAfterAccept(
+	accepted: Pick<NoteLineEditRead, 'slot_kind' | 'anchor' | 'op'>,
+	pendingSlotKind: NoteLineEditRead['slot_kind'],
+	pendingAnchor: number
+): number | null {
+	if (accepted.slot_kind === 'title') {
+		return pendingAnchor;
+	}
+
+	const acceptedAnchor = accepted.anchor;
+
+	if (accepted.slot_kind === 'insert_after') {
+		if (pendingSlotKind === 'title') {
+			return pendingAnchor;
+		}
+		if (acceptedAnchor === TITLE_ANCHOR) {
+			return pendingAnchor + 1;
+		}
+		if (pendingSlotKind === 'line') {
+			return pendingAnchor > acceptedAnchor ? pendingAnchor + 1 : pendingAnchor;
+		}
+		if (pendingAnchor > acceptedAnchor) {
+			return pendingAnchor + 1;
+		}
+		return pendingAnchor;
+	}
+
+	if (accepted.slot_kind === 'line') {
+		if (accepted.op === 'delete') {
+			if (pendingSlotKind === 'title') {
+				return pendingAnchor;
+			}
+			if (pendingAnchor === acceptedAnchor) {
+				return null;
+			}
+			if (pendingAnchor > acceptedAnchor) {
+				return pendingAnchor - 1;
+			}
+			return pendingAnchor;
+		}
+		if (accepted.op === 'replace') {
+			return pendingAnchor;
+		}
+	}
+
+	return pendingAnchor;
+}
+
+/** Re-anchor surviving proposals after one accept (until GET /edits returns). */
+export function reanchorPendingEditsAfterAccept(
+	acceptedEdits: NoteLineEditRead[],
+	pending: NoteLineEditRead[]
+): NoteLineEditRead[] {
+	const acceptedKeys = new Set(acceptedEdits.map((e) => proposalKey(e)));
+	const remaining = pending.filter((edit) => !acceptedKeys.has(proposalKey(edit)));
+	const kept: NoteLineEditRead[] = [];
+
+	for (const edit of remaining) {
+		let anchor = edit.anchor;
+		let drop = false;
+		for (const accepted of acceptedEdits) {
+			const shifted = shiftPendingAnchorAfterAccept(accepted, edit.slot_kind, anchor);
+			if (shifted === null) {
+				drop = true;
+				break;
+			}
+			anchor = shifted;
+		}
+		if (!drop) {
+			kept.push(anchor === edit.anchor ? edit : { ...edit, anchor });
+		}
+	}
+
+	return kept;
 }
 
 export function partitionNoteEdits(edits: NoteLineEditRead[]): {
@@ -40,12 +124,14 @@ export function isLineEditStale(
 		const line = acceptedLines[edit.anchor] ?? '';
 		return edit.expected !== line;
 	}
-	// insert_after: expected matches the anchor line (or empty doc edge cases).
-	if (edit.anchor === -1) {
-		return edit.expected !== (acceptedLines[0] ?? '');
+	if (edit.slot_kind === 'insert_after') {
+		if (edit.anchor === -1) {
+			return edit.expected !== '';
+		}
+		const anchorLine = acceptedLines[edit.anchor] ?? '';
+		return edit.expected !== anchorLine;
 	}
-	const anchorLine = acceptedLines[edit.anchor] ?? '';
-	return edit.expected !== anchorLine;
+	return false;
 }
 
 export type BodyEditorRow =

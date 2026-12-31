@@ -135,13 +135,14 @@ describe('validateProfileForm', () => {
 		expect(hasFormErrors(result)).toBe(false);
 	});
 
-	it('requires current password when changing password', () => {
+	it('does not require current password when setting a new password', () => {
 		const result = validateProfileForm({
 			...baseProfile,
 			newPassword: 'NewSecure1!',
 			confirmNewPassword: 'NewSecure1!'
 		});
-		expect(result.currentPassword).toBe('Current password is required to change your password');
+		expect(result.currentPassword).toBeUndefined();
+		expect(hasFormErrors(result)).toBe(false);
 	});
 });
 

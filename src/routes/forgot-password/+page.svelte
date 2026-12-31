@@ -127,13 +127,8 @@
 			<form onsubmit={handleSubmit} novalidate>
 				{#if showSuccessMessage}
 					<div class="alert alert--success" role="status">
-						<svg class="icon_md" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-							/>
+						<svg class="icon_md" viewBox="0 0 24 24">
+							<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
 						</svg>
 						<p class="alert__message">
 							If an account exists for this email, we've sent a reset link.
@@ -143,13 +138,8 @@
 
 				{#if cooldownDetail}
 					<div class="alert alert--error" role="alert">
-						<svg class="alert__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-							/>
+						<svg class="alert__icon" viewBox="0 0 24 24">
+							<path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
 						</svg>
 						<p class="alert__message">{cooldownDetail}</p>
 					</div>
@@ -158,7 +148,7 @@
 				<GeneralErrorAlert message={generalError} />
 
 				{#if !showSuccessMessage}
-					<div class="card__row card__row--start">
+					<div class="cluster cluster--start">
 						<label class="label-inline-end" for="email">Email address</label>
 						<input
 							bind:this={emailInput}
@@ -204,15 +194,8 @@
 						>
 							{#if isSubmitting}
 								<span class="loading__spinner" aria-hidden="true">
-									<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-										<circle
-											class="loading__spinner-inner"
-											cx="12"
-											cy="12"
-											r="10"
-											stroke="currentColor"
-											stroke-width="4"
-										></circle>
+									<svg viewBox="0 0 24 24">
+										<circle class="loading__spinner-inner" cx="12" cy="12" r="10"></circle>
 										<path
 											class="loading__spinner-path"
 											fill="currentColor"

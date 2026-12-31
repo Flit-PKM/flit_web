@@ -9,10 +9,17 @@ Vanilla CSS design system. Entry: `style.css`. Layers: reset, base, colors, layo
 - No `<style>` in Svelte files
 - No Svelte-only selectors (`:global(...)`) in these files
 - Add classes to shared CSS before using them in markup
+- Runtime values only as CSS custom properties (`style:--note-accent`, `style:--swatch`); no inline visual styles
+- SVG presentation (`fill`, `stroke`, `stroke-width`) lives in `base.css`; markup keeps geometry only
+- Textarea autosize uses `field-sizing: content`
 
-## Ceiling
+## Primitives (layout + surfaces)
 
-`components.css` is a god stylesheet (~2k+ LOC). Split by domain only when actively editing a large slice; primitives already live in `components-primitives.css`.
+- **`stack`** / **`cluster`** — column and row layout
+- **`surface`** / **`card`** — bordered panels
+- **`btn`**, **`input`**, **`badge`**, **`alert`**, **`dialog`**
+
+Domain CSS in `components.css` is visual behavior only (prose, notes, editor, plans).
 
 ## See also
 

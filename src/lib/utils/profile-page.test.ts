@@ -28,6 +28,24 @@ describe('profile-page', () => {
 		expect(payload.username).toBeUndefined();
 	});
 
+	it('buildUserUpdatePayload omits current password when setting first password', () => {
+		const form = {
+			...baseForm,
+			currentPassword: '',
+			newPassword: 'NewSecure1!',
+			confirmNewPassword: 'NewSecure1!'
+		};
+		const flags = getProfileChangeFlags(form, {
+			id: 1,
+			username: 'user1',
+			email: 'u@example.com',
+			color_scheme: 'default'
+		} as never);
+		const payload = buildUserUpdatePayload(form, flags);
+		expect(payload.current_password).toBeUndefined();
+		expect(payload.password).toBe('NewSecure1!');
+	});
+
 	it('buildUserUpdatePayload sends current password only when changing password', () => {
 		const form = {
 			...baseForm,

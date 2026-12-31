@@ -38,8 +38,8 @@
 	<section>
 		<h2>What is Flit?</h2>
 		<p>
-			Flit is a private place for your notes. Write them down, organize them, and find them later
-			— without extra tools getting in the way.
+			Flit is a private place for your notes. Write them down, organize them, and find them later —
+			without extra tools getting in the way.
 		</p>
 	</section>
 

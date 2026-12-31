@@ -37,13 +37,8 @@
 		<div class="card">
 			{#if $page.url.searchParams.get('password_reset') === 'success'}
 				<div class="alert alert--success" role="status">
-					<svg class="icon_sm" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-						/>
+					<svg class="icon_sm" viewBox="0 0 24 24">
+						<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
 					</svg>
 					<p class="alert__message">Password updated. Please sign in.</p>
 				</div>

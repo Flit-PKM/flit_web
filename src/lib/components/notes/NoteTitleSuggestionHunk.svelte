@@ -1,6 +1,6 @@
 <script lang="ts">
 	import NoteSuggestionHunk from './NoteSuggestionHunk.svelte';
-	import { isLineEditStale, proposalKey } from '$lib/utils/note-suggestions';
+	import { isLineEditStale } from '$lib/utils/note-suggestions';
 	import type { NoteLineEditRead } from '$lib/types/note-line-edit';
 
 	let {
@@ -31,9 +31,9 @@
 	acceptedText={acceptedTitle}
 	proposedText={proposedTitle}
 	{stale}
-	busy={reviewBusyKey === proposalKey(edit)}
+	busy={reviewBusyKey != null}
 	onAcceptedInput={onAcceptedEdit}
-	onProposedInput={onProposedInput}
-	onAccept={onAccept}
-	onReject={onReject}
+	{onProposedInput}
+	{onAccept}
+	{onReject}
 />

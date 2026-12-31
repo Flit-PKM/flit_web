@@ -30,8 +30,9 @@ export function buildUserUpdatePayload(
 	if (flags.hasEmailChange) updateData.email = formData.email;
 	if (flags.hasColorSchemeChange) updateData.color_scheme = formData.colorScheme;
 	if (flags.isChangingPassword && formData.newPassword) {
-		updateData.current_password = formData.currentPassword;
 		updateData.password = formData.newPassword;
+		const current = formData.currentPassword?.trim();
+		if (current) updateData.current_password = current;
 	}
 	return updateData;
 }

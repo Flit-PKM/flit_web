@@ -2,8 +2,7 @@
 	import { resolve } from '$app/paths';
 	import SeoHead from '$lib/components/SeoHead.svelte';
 
-	const termsDescription =
-		'Flit Web Terms of Service and Privacy Policy. Simple, private notes.';
+	const termsDescription = 'Flit Web Terms of Service and Privacy Policy. Simple, private notes.';
 </script>
 
 <SeoHead title="Terms of Service & Privacy Policy - Flit Web" description={termsDescription} />

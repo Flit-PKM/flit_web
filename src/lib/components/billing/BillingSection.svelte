@@ -21,6 +21,7 @@
 	import type { PlanDetailResponse, SubscriptionStatusResponse } from '$lib/types/billing';
 	import FreePlanCard from './FreePlanCard.svelte';
 	import PaidPlanCard from './PaidPlanCard.svelte';
+	import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
 
 	interface Props {
 		guestMode?: boolean;
@@ -225,7 +226,7 @@
 	{/if}
 
 	{#if showActivePlan && currentPeriodEnd}
-		<p class="card__meta card__meta--mb-md">
+		<p class="card__meta mb-md">
 			Next billing date: {formatProfileDate(currentPeriodEnd)}
 		</p>
 	{/if}
@@ -257,10 +258,10 @@
 		{/if}
 		{#if !guestMode && !hasActiveSubscription && resolvedStatus !== null}
 			{#if resolvedStatus === 'on_hold'}
-				<p class="card__meta card__meta--mb-md">
+				<p class="card__meta mb-md">
 					Payment issue — update your payment method or resubscribe below.
 				</p>
-				<div class="card__meta--mb-md">
+				<div class="mb-md">
 					<button
 						type="button"
 						class="btn btn-primary"
@@ -268,16 +269,9 @@
 						disabled={portalLoading}
 					>
 						{#if portalLoading}
-							<span class="loading__spinner loading__spinner--mr-sm" aria-hidden="true">
-								<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-									<circle
-										class="loading__spinner-inner"
-										cx="12"
-										cy="12"
-										r="10"
-										stroke="currentColor"
-										stroke-width="4"
-									></circle>
+							<span class="loading__spinner loading__spinner--gap" aria-hidden="true">
+								<svg viewBox="0 0 24 24">
+									<circle class="loading__spinner-inner" cx="12" cy="12" r="10"></circle>
 									<path
 										class="loading__spinner-path"
 										fill="currentColor"
@@ -292,20 +286,18 @@
 					</button>
 				</div>
 			{:else if isCancelledOrExpiredStatus(resolvedStatus)}
-				<p class="card__meta card__meta--mb-md">
+				<p class="card__meta mb-md">
 					Subscription cancelled or expired. Choose a plan to resubscribe.
 				</p>
 			{:else if hasPaymentIssue}
-				<p class="card__meta card__meta--mb-md">
+				<p class="card__meta mb-md">
 					Payment issue — update your payment method or resubscribe below.
 				</p>
 			{:else if resolvedStatus === 'pending'}
-				<p class="card__meta card__meta--mb-md">Subscription pending activation.</p>
+				<p class="card__meta mb-md">Subscription pending activation.</p>
 			{/if}
 		{:else if !guestMode && !hasActiveSubscription}
-			<p class="card__meta card__meta--mb-md">
-				Upgrade or manage your subscription via secure checkout.
-			</p>
+			<p class="card__meta mb-md">Upgrade or manage your subscription via secure checkout.</p>
 		{/if}
 
 		{#if plansLoading}
@@ -346,32 +338,12 @@
 						aria-current="true"
 						aria-label="Manage active subscription"
 					>
-						<span class="plan-card__badge">Current plan</span>
-						<div class="plan-card__main">
-							<h3 class="plan-card__title">Active subscription</h3>
-						</div>
-						<span class="plan-card__cta">
+						<span class="badge">Current plan</span>
+						<h3>Active subscription</h3>
+						<span class="btn btn-primary">
 							{#if portalLoading}
-								<span class="plan-card__cta-loading">
-									<span class="loading__spinner" aria-hidden="true">
-										<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-											<circle
-												class="loading__spinner-inner"
-												cx="12"
-												cy="12"
-												r="10"
-												stroke="currentColor"
-												stroke-width="4"
-											></circle>
-											<path
-												class="loading__spinner-path"
-												fill="currentColor"
-												d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-											></path>
-										</svg>
-									</span>
-									Opening customer portal…
-								</span>
+								<LoadingSpinner />
+								Opening customer portal…
 							{:else}
 								Manage subscription
 							{/if}

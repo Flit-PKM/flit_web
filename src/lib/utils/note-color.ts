@@ -94,22 +94,6 @@ export function noteHexToHue(hex: string): number {
 	return bestHue;
 }
 
-export function noteColorStyleVars(hex: string): Record<string, string> {
-	const normalized = normalizeNoteColor(hex);
-	if (!normalized) return {};
-	return {
-		'--note-accent': normalized,
-		'--note-page-tint': normalized
-	};
-}
-
-/** Inline `style` attribute value for note accent/tint CSS custom properties. */
-export function noteColorInlineStyle(hex: string): string {
-	return Object.entries(noteColorStyleVars(hex))
-		.map(([key, value]) => `${key}: ${value}`)
-		.join('; ');
-}
-
 export function noteColorOklchCss(hue: number): string {
 	const h = ((hue % 360) + 360) % 360;
 	return `oklch(${NOTE_COLOR_LIGHTNESS} ${NOTE_COLOR_CHROMA} ${h})`;

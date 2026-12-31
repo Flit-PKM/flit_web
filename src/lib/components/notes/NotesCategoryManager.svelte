@@ -19,7 +19,7 @@
 </script>
 
 {#if showCreateCategory}
-	<div class="card__row card__row--start">
+	<div class="cluster cluster--start">
 		<input
 			type="text"
 			value={newCategoryName}

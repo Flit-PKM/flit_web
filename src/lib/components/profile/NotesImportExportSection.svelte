@@ -126,22 +126,19 @@
 </script>
 
 <div class="card">
-	<div class="notes-transfer__header">
-		<div class="notes-transfer__header-title">
+	<div class="cluster cluster--between cluster--align-start mb-md">
+		<div class="grow">
 			<h2>Import and export</h2>
 			<p class="card__meta">Back up your notes or bring markdown files into Flit.</p>
 		</div>
 		<button
 			type="button"
-			class="btn btn--compact notes-transfer__help-btn"
+			class="btn btn--compact shrink-0"
 			onclick={() => (showImportHelp = true)}
 			aria-label="Open import and export help"
 		>
-			<svg class="icon_sm" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+			<svg class="icon_sm" viewBox="0 0 24 24" aria-hidden="true">
 				<path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					stroke-width="2"
 					d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
 				/>
 			</svg>
@@ -176,7 +173,7 @@
 	{/if}
 
 	{#if vaultImportSuccess}
-		<div class="alert alert--success alert--mb-md" role="status">
+		<div class="alert alert--success mb-md" role="status">
 			<svg class="alert__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
 				<path
 					fill-rule="evenodd"
@@ -188,30 +185,23 @@
 		</div>
 	{/if}
 
-	<div class="notes-transfer">
-		<section class="notes-transfer__panel" aria-labelledby="notes-export-heading">
-			<h3 id="notes-export-heading" class="notes-transfer__panel-title">Export</h3>
+	<div class="grid-split">
+		<section class="stack stack--roomy" aria-labelledby="notes-export-heading">
+			<h3 id="notes-export-heading" class="section-title">Export</h3>
 			<p class="card__meta">
 				Download a ZIP backup of your active notes—one UTF-8 markdown file per note.
 			</p>
 			<button
 				type="button"
-				class="btn btn-secondary notes-transfer__action"
+				class="btn btn-secondary push-end"
 				disabled={vaultBusy}
 				onclick={handleExportMarkdownVault}
 				aria-label="Export notes as ZIP backup"
 			>
 				{#if vaultExportLoading}
-					<span class="loading__spinner loading__spinner--mr-sm" aria-hidden="true">
-						<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-							<circle
-								class="loading__spinner-inner"
-								cx="12"
-								cy="12"
-								r="10"
-								stroke="currentColor"
-								stroke-width="4"
-							></circle>
+					<span class="loading__spinner loading__spinner--gap" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<circle class="loading__spinner-inner" cx="12" cy="12" r="10"></circle>
 							<path
 								class="loading__spinner-path"
 								fill="currentColor"
@@ -226,8 +216,8 @@
 			</button>
 		</section>
 
-		<section class="notes-transfer__panel" aria-labelledby="notes-import-heading">
-			<h3 id="notes-import-heading" class="notes-transfer__panel-title">Import</h3>
+		<section class="stack stack--roomy" aria-labelledby="notes-import-heading">
+			<h3 id="notes-import-heading" class="section-title">Import</h3>
 			<p class="card__meta">Add notes from a Flit ZIP backup or a single markdown file.</p>
 
 			<input
@@ -237,14 +227,14 @@
 				accept={ACCEPT_ATTR}
 				disabled={vaultBusy}
 				onchange={handleVaultImportFileChange}
-				class="notes-transfer__file-input"
+				class="visually-hidden"
 				tabindex="-1"
 			/>
 
 			<div
-				class="notes-transfer__dropzone"
-				class:notes-transfer__dropzone--active={vaultImportDragging}
-				class:notes-transfer__dropzone--has-file={!!vaultImportFile}
+				class="surface surface--dashed surface--dropzone stack stack--tight stack--center"
+				class:surface--dashed-active={vaultImportDragging}
+				class:surface--dashed-solid={!!vaultImportFile}
 				role="button"
 				tabindex={vaultBusy ? -1 : 0}
 				aria-disabled={vaultBusy}
@@ -256,7 +246,7 @@
 				ondragleave={handleVaultDragLeave}
 			>
 				{#if vaultImportFile}
-					<p class="notes-transfer__dropzone-filename">{vaultImportFile.name}</p>
+					<p class="card__label">{vaultImportFile.name}</p>
 					<p class="card__meta">
 						{(vaultImportFile.size / 1024).toFixed(vaultImportFile.size >= 10240 ? 0 : 1)} KB · ready
 						to import
@@ -273,32 +263,25 @@
 						Remove file
 					</button>
 				{:else}
-					<p class="notes-transfer__dropzone-title">
+					<p class="card__label">
 						{vaultImportDragging ? 'Drop to import' : 'Drag & drop a file here'}
 					</p>
-					<p class="card__meta">or <span class="notes-transfer__browse">browse for a file</span></p>
-					<p class="notes-transfer__formats">.zip backup or .md note</p>
+					<p class="card__meta">or <span class="text-link">browse for a file</span></p>
+					<p class="card__meta mt-xs">.zip backup or .md note</p>
 				{/if}
 			</div>
 
 			<button
 				type="button"
-				class="btn btn-primary notes-transfer__action"
+				class="btn btn-primary push-end"
 				disabled={vaultBusy || !vaultImportFile}
 				onclick={handleImportMarkdownVault}
 				aria-label="Import selected notes file"
 			>
 				{#if vaultImportLoading}
-					<span class="loading__spinner loading__spinner--mr-sm" aria-hidden="true">
-						<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-							<circle
-								class="loading__spinner-inner"
-								cx="12"
-								cy="12"
-								r="10"
-								stroke="currentColor"
-								stroke-width="4"
-							></circle>
+					<span class="loading__spinner loading__spinner--gap" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<circle class="loading__spinner-inner" cx="12" cy="12" r="10"></circle>
 							<path
 								class="loading__spinner-path"
 								fill="currentColor"
@@ -325,9 +308,11 @@
 		onkeydown={handleImportHelpKeydown}
 		onclick={(e) => e.target === e.currentTarget && closeImportHelp()}
 	>
-		<div class="card notes-transfer-help" role="document">
-			<div class="notes-transfer__header">
-				<h2 id="notes-import-help-title" class="section-title--muted">Import & export help</h2>
+		<div class="card dialog dialog--wide dialog--tall stack" role="document">
+			<div class="cluster cluster--between">
+				<h2 id="notes-import-help-title" class="section-title section-title--muted">
+					Import & export help
+				</h2>
 				<button
 					type="button"
 					class="btn btn--compact"
@@ -338,10 +323,10 @@
 				</button>
 			</div>
 
-			<div class="notes-transfer-help__body">
+			<div class="stack stack--spacious">
 				<section>
-					<h3 class="notes-transfer-help__heading">Export</h3>
-					<ul class="notes-transfer-help__list">
+					<h3 class="section-title section-title--sm">Export</h3>
+					<ul class="list">
 						<li>Downloads a ZIP backup of your active notes (nothing in Trash).</li>
 						<li>
 							Each note is one <code>.md</code> file at the root of the archive, with title, body, categories,
@@ -353,8 +338,8 @@
 				</section>
 
 				<section>
-					<h3 class="notes-transfer-help__heading">Import — ZIP backup</h3>
-					<ul class="notes-transfer-help__list">
+					<h3 class="section-title section-title--sm">Import — ZIP backup</h3>
+					<ul class="list">
 						<li>
 							Use a Flit export ZIP (or another archive that follows the same layout: only
 							<code>.md</code> files at the root, no folders).
@@ -376,8 +361,8 @@
 				</section>
 
 				<section>
-					<h3 class="notes-transfer-help__heading">Import — single file</h3>
-					<ul class="notes-transfer-help__list">
+					<h3 class="section-title section-title--sm">Import — single file</h3>
+					<ul class="list">
 						<li>
 							Import one <code>.md</code> note at a time—handy for a single document without a full backup.
 						</li>
@@ -390,8 +375,8 @@
 				</section>
 
 				<section>
-					<h3 class="notes-transfer-help__heading">Important</h3>
-					<ul class="notes-transfer-help__list">
+					<h3 class="section-title section-title--sm">Important</h3>
+					<ul class="list">
 						<li>
 							Import never replaces your notes. It always adds notes; it does not update or delete
 							existing ones by title or filename.
@@ -412,7 +397,7 @@
 				</section>
 			</div>
 
-			<div class="confirm-dialog__actions">
+			<div class="cluster cluster--end mt-md">
 				<button type="button" class="btn btn-primary" onclick={closeImportHelp}>Got it</button>
 			</div>
 		</div>

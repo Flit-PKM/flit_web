@@ -20,3 +20,14 @@ export interface NoteLineEditReview {
 	slot_kind?: NoteLineEditSlotKind | null;
 	anchor?: number | null;
 }
+
+/** POST /notes/{note_id}/edits/review accept/reject (NoteLineEditReviewResultResponse). */
+export interface NoteLineEditReviewResult {
+	id: number;
+	version: number;
+	title: string;
+	content: string;
+	pending_count: number;
+	/** Remaining proposals (same order as GET /notes/{id}/edits). */
+	line_edits: NoteLineEditRead[];
+}

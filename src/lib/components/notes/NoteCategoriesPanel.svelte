@@ -35,7 +35,7 @@
 						href="{resolve('/notes')}?category={encodeURIComponent(category.name)}"
 						class="note-detail__tag-row-main"
 					>
-						<span class="note-detail__pill">{category.name}</span>
+						<span class="badge badge--primary">{category.name}</span>
 					</a>
 					{#if editing}
 						<button
@@ -54,7 +54,7 @@
 		</ul>
 	{/if}
 	{#if editing}
-		<div class="note-detail__add-row">
+		<div class="cluster cluster--start">
 			<select
 				value={addCategoryId}
 				onchange={(e) => {

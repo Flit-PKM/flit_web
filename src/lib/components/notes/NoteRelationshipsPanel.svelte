@@ -43,7 +43,7 @@
 						href={resolve(`/notes/${getOtherNoteId(rel, note.id)}`)}
 						class="note-detail__tag-row-main"
 					>
-						<span class="note-detail__pill">{formatRelationshipTypeLabel(rel, note.id)}</span>
+						<span class="badge badge--primary">{formatRelationshipTypeLabel(rel, note.id)}</span>
 						<span class="note-detail__tag-row-label"
 							>{relatedNoteTitles.get(getOtherNoteId(rel, note.id)) ??
 								`Note #${getOtherNoteId(rel, note.id)}`}</span
@@ -66,7 +66,7 @@
 		</ul>
 	{/if}
 	{#if editing}
-		<div class="note-detail__add-row">
+		<div class="cluster cluster--start">
 			<select
 				value={addRelType}
 				onchange={(e) => onAddRelTypeChange(e.currentTarget.value as RelationshipType)}

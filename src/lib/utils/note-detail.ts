@@ -12,8 +12,9 @@ export function normalizeNoteTitle(value: string): string {
 	return value.trim();
 }
 
+/** CRLF only — do not trim; Core `split_lines` keeps trailing newlines as an extra line. */
 export function normalizeNoteContent(value: string): string {
-	return value.replace(/\r\n/g, '\n').trim();
+	return value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 }
 
 export function formatRelationshipType(type: string): string {
