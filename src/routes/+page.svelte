@@ -83,7 +83,7 @@
 	<div class="stack stack--divided mt-xl">
 		<article class="stack">
 			<h3>Notes that stay out of the way</h3>
-			<p>Write, edit, and keep going. Markdown, categories, and links — without extra ceremony.</p>
+			<p>Write, edit, and keep going. Markdown, tags, and links — without extra ceremony.</p>
 		</article>
 
 		<article class="stack">
@@ -93,7 +93,7 @@
 
 		<article class="stack">
 			<h3>Take them with you</h3>
-			<p>Import and export Markdown. Sync across devices on Flit Core, including MCP access.</p>
+			<p>Import Markdown vaults. Sync across devices on Flit Core, including MCP access.</p>
 		</article>
 	</div>
 </div>

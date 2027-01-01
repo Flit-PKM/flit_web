@@ -39,7 +39,7 @@
 		initialContent,
 		onChange
 	}: {
-		noteId: number;
+		noteId: string;
 		initialContent: string;
 		onChange: (value: string) => void;
 	} = $props();

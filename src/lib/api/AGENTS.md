@@ -12,7 +12,8 @@ Single HTTP client for Flit Core. All browser → backend traffic goes through `
 
 ## Invariants
 
-- Use `apiClient` methods — no raw `fetch` in routes/components (vault blob export is the intentional exception inside the client)
+- Use `apiClient` methods — no raw `fetch` in routes/components
+- Vault file create/write send a raw Markdown string body; other JSON calls stay JSON
 - Retry only GET/HEAD/OPTIONS
 - 401 clears token and dispatches `auth:expired` (`skipAuthExpired` on logout revoke)
 - Login sliding renewal is `POST /auth/refresh`; logout revoke is `POST /auth/logout`

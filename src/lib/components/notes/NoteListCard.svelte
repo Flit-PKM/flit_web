@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { NoteRead } from '$lib/types/note';
-	import { normalizeNoteColor } from '$lib/utils/note-color';
+	import type { VaultFileListItem } from '$lib/types/vault';
+	import { noteColorOklchCss, normalizeNoteHue } from '$lib/utils/note-color';
+	import { formatNoteDate } from '$lib/utils/note-detail';
+	import { stemOf } from '$lib/utils/vault-path';
 	import NoteOptionsMenu from './NoteOptionsMenu.svelte';
 
 	let {
 		note,
-		previewHtml = '',
-		showPreview = false,
 		isOptionsOpen = false,
 		isPinning = false,
 		isAppending = false,
@@ -17,9 +17,7 @@
 		onDelete,
 		onCloseOptions
 	}: {
-		note: NoteRead;
-		previewHtml?: string;
-		showPreview?: boolean;
+		note: VaultFileListItem;
 		isOptionsOpen?: boolean;
 		isPinning?: boolean;
 		isAppending?: boolean;
@@ -30,22 +28,27 @@
 		onCloseOptions: () => void;
 	} = $props();
 
-	let accentColor = $derived(normalizeNoteColor(note.color));
+	let hue = $derived(normalizeNoteHue(note.color));
+	let title = $derived(stemOf(note.path));
+	let accent = $derived(hue == null ? '' : noteColorOklchCss(hue));
 </script>
 
 <div
 	class="note-list__card"
-	class:note-list__card--accent={!!accentColor}
-	style:--note-accent={accentColor || undefined}
+	class:note-list__card--accent={!!accent}
+	style:--note-accent={accent || undefined}
 >
 	<a href={resolve(`/notes/${note.id}`)} class="note-list__main-link">
-		<h2 class="note-list__title">{note.title}</h2>
-		{#if showPreview}
-			<div class="prose">
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized via markdownToSafeHtml -->
-				{@html previewHtml}
-			</div>
-		{/if}
+		<h2 class="note-list__title">{title}</h2>
+		<p class="card__meta">
+			{#if note.tags.length > 0}
+				{note.tags.join(' · ')}
+				·
+			{/if}
+			{#if note.updated_at}
+				Updated {formatNoteDate(note.updated_at)}
+			{/if}
+		</p>
 	</a>
 	<div class="note-list__options">
 		<button
@@ -57,7 +60,7 @@
 			aria-controls={`note-options-${note.id}`}
 			onclick={onToggleOptions}
 		>
-			<span class="visually-hidden">Open options for {note.title}</span>
+			<span class="visually-hidden">Open options for {title}</span>
 			<svg class="icon_sm" viewBox="0 0 24 24">
 				<path
 					d="M12 6.75a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm0 6.5a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm0 6.5a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z"
@@ -66,6 +69,7 @@
 		</button>
 		<NoteOptionsMenu
 			{note}
+			{title}
 			isOpen={isOptionsOpen}
 			{isPinning}
 			{isAppending}

@@ -24,20 +24,17 @@ import type {
 import type { ConnectRequestCodeResponse, ConnectedApp } from '../types/connect';
 import { normalizeConnectedAppList } from '../types/connect';
 import type {
-	NoteRead,
-	NoteDetail,
-	CategoryRead,
-	NoteUpdate,
-	NoteCreate,
-	CategoryCreate,
-	RelationshipCreate,
-	RelationshipRead
-} from '../types/note';
-import type {
-	NoteLineEditRead,
-	NoteLineEditReview,
-	NoteLineEditReviewResult
-} from '../types/note-line-edit';
+	VaultFileListItem,
+	VaultFilePatch,
+	VaultFileRead,
+	VaultImportResult,
+	VaultLinksRead,
+	VaultRead,
+	VaultSearchHit,
+	VaultSuggestionRead,
+	VaultSuggestionResult,
+	VaultTagCount
+} from '../types/vault';
 import type {
 	BillingCompleteRequest,
 	BillingCompleteResponse,
@@ -48,7 +45,6 @@ import type {
 	SubscriptionStatusResponse
 } from '../types/billing';
 import type { FeedbackCreate, FeedbackRead } from '../types/feedback';
-import type { VaultMarkdownImportResult } from '../types/vault';
 import type { McpApiKey, McpApiKeyCreate, McpApiKeyCreated, McpConnection } from '../types/mcp';
 import {
 	normalizeMcpApiKey,
@@ -108,24 +104,6 @@ function endpointWithQuery(
 }
 
 const RETRY_SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-
-/** Extract filename from Content-Disposition header, if present. */
-function parseContentDispositionFilename(header: string | null): string | null {
-	if (!header) return null;
-	const utf8Match = header.match(/filename\*=UTF-8''([^;]+)/i);
-	if (utf8Match?.[1]) {
-		try {
-			return decodeURIComponent(utf8Match[1].trim());
-		} catch {
-			return utf8Match[1].trim();
-		}
-	}
-	const quotedMatch = header.match(/filename="([^"]+)"/i);
-	if (quotedMatch?.[1]) return quotedMatch[1];
-	const plainMatch = header.match(/filename=([^;]+)/i);
-	if (plainMatch?.[1]) return plainMatch[1].trim();
-	return null;
-}
 
 /**
  * Server origin (no /api suffix): same origin in production, else VITE_API_BASE_URL or localhost.
@@ -198,13 +176,14 @@ export class ApiClient {
 				? endpoint
 				: `${this.config.baseUrl}${endpoint}`;
 		const isFormData = options.body instanceof FormData;
+		const isRawText = typeof options.body === 'string';
 
 		const headers: Record<string, string> = {
 			...options.headers
 		};
 
-		if (!isFormData) {
-			headers['Content-Type'] = 'application/json';
+		if (!isFormData && !headers['Content-Type']) {
+			headers['Content-Type'] = isRawText ? 'text/markdown; charset=utf-8' : 'application/json';
 		}
 
 		// Add authorization header if token is available
@@ -215,6 +194,10 @@ export class ApiClient {
 		let body: BodyInit | null | undefined = options.body as BodyInit | null | undefined;
 		if (options.body && typeof options.body === 'object' && !isFormData) {
 			body = JSON.stringify(options.body);
+		}
+
+		if (isRawText) {
+			body = options.body as string;
 		}
 
 		const config: RequestInit = {
@@ -626,223 +609,169 @@ export class ApiClient {
 		return response.data;
 	}
 
-	/**
-	 * List all notes for the authenticated user.
-	 * GET /notes. Requires Bearer auth.
-	 * @param params.skip - Number of items to skip (pagination)
-	 * @param params.limit - Maximum number of items to return
-	 * @param params.search - Search in title and content
-	 * @param params.filter - Filter by category name
-	 */
-	async getNotes(
-		params: { skip?: number; limit?: number; search?: string; filter?: string } = {}
-	): Promise<NoteRead[]> {
-		const endpoint = endpointWithQuery('/notes', params);
-		const response = await this.request<NoteRead[]>(endpoint, { method: 'GET' });
+	async listVaults(): Promise<VaultRead[]> {
+		const response = await this.request<VaultRead[]>('/v1/vaults', { method: 'GET' });
 		return response.data;
 	}
 
-	/**
-	 * List all categories for the authenticated user.
-	 * GET /categories. Requires Bearer auth.
-	 */
-	async getCategories(params: { skip?: number; limit?: number } = {}): Promise<CategoryRead[]> {
-		const endpoint = endpointWithQuery('/categories', params);
-		const response = await this.request<CategoryRead[]>(endpoint, { method: 'GET' });
-		return response.data;
-	}
-
-	/**
-	 * Get a single note by ID (expanded: includes relationships and categories). Verifies ownership.
-	 * GET /notes/{note_id}. Requires Bearer auth.
-	 */
-	async getNote(noteId: number): Promise<NoteDetail> {
-		const response = await this.request<NoteDetail>(`/notes/${noteId}`, { method: 'GET' });
-		return response.data;
-	}
-
-	/**
-	 * Create a note. POST /notes. Returns the created note (201).
-	 */
-	async createNote(body: NoteCreate): Promise<NoteRead> {
-		const response = await this.request<NoteRead>('/notes', {
+	async createVault(name: string): Promise<VaultRead> {
+		const response = await this.request<VaultRead>('/v1/vaults', {
 			method: 'POST',
-			body
+			body: { name }
 		});
 		return response.data;
 	}
 
-	/**
-	 * Update a note. PUT /notes/{note_id}. Verifies ownership.
-	 */
-	async updateNote(noteId: number, body: NoteUpdate): Promise<NoteRead> {
-		const response = await this.request<NoteRead>(`/notes/${noteId}`, {
-			method: 'PUT',
-			body
+	async renameVault(vaultId: string, name: string): Promise<VaultRead> {
+		const response = await this.request<VaultRead>(`/v1/vaults/${vaultId}`, {
+			method: 'PATCH',
+			body: { name }
 		});
 		return response.data;
 	}
 
-	/**
-	 * List pending line-edit proposals for a note.
-	 * GET /notes/{note_id}/edits. Requires Bearer auth.
-	 */
-	async listNoteEdits(noteId: number): Promise<NoteLineEditRead[]> {
-		const response = await this.request<NoteLineEditRead[]>(`/notes/${noteId}/edits`, {
-			method: 'GET'
-		});
-		return response.data;
+	async deleteVault(vaultId: string): Promise<void> {
+		await this.request<void>(`/v1/vaults/${vaultId}`, { method: 'DELETE' });
 	}
 
-	/**
-	 * Accept or reject a pending line edit (MCP proposals).
-	 * POST /notes/{note_id}/edits/review. Requires Bearer auth.
-	 */
-	async reviewNoteEdit(
-		noteId: number,
-		body: NoteLineEditReview
-	): Promise<NoteLineEditReviewResult> {
-		const response = await this.request<NoteLineEditReviewResult>(
-			`/notes/${noteId}/edits/review`,
-			{
-				method: 'POST',
-				body
-			}
-		);
-		return response.data;
-	}
-
-	/**
-	 * Delete a note. DELETE /notes/{note_id}. Verifies ownership.
-	 */
-	async deleteNote(noteId: number): Promise<void> {
-		await this.request<void>(`/notes/${noteId}`, {
-			method: 'DELETE'
-		});
-	}
-
-	/**
-	 * Create a category. POST /categories.
-	 */
-	async createCategory(body: CategoryCreate): Promise<CategoryRead> {
-		const response = await this.request<CategoryRead>('/categories', {
-			method: 'POST',
-			body
-		});
-		return response.data;
-	}
-
-	/**
-	 * Delete a category. DELETE /categories/{category_id}.
-	 */
-	async deleteCategory(categoryId: number): Promise<void> {
-		await this.request<void>(`/categories/${categoryId}`, {
-			method: 'DELETE'
-		});
-	}
-
-	/**
-	 * Create a relationship between two notes. POST /relationships.
-	 */
-	async createRelationship(body: RelationshipCreate): Promise<RelationshipRead> {
-		const response = await this.request<RelationshipRead>('/relationships', {
-			method: 'POST',
-			body
-		});
-		return response.data;
-	}
-
-	/**
-	 * Delete a relationship. DELETE /relationships/{note_a_id}/{note_b_id}.
-	 */
-	async deleteRelationship(noteAId: number, noteBId: number): Promise<void> {
-		await this.request<void>(`/relationships/${noteAId}/${noteBId}`, {
-			method: 'DELETE'
-		});
-	}
-
-	/**
-	 * Add a category to a note. POST /note-categories.
-	 */
-	async addCategoryToNote(noteId: number, categoryId: number): Promise<void> {
-		await this.request<void>('/note-categories', {
-			method: 'POST',
-			body: { note_id: noteId, category_id: categoryId }
-		});
-	}
-
-	/**
-	 * Remove a category from a note. DELETE /note-categories/{note_id}/{category_id}.
-	 */
-	async removeCategoryFromNote(noteId: number, categoryId: number): Promise<void> {
-		await this.request<void>(`/note-categories/${noteId}/${categoryId}`, {
-			method: 'DELETE'
-		});
-	}
-
-	/**
-	 * Export the authenticated user's markdown vault as a ZIP archive.
-	 * GET /vault/markdown-export. Requires Bearer auth.
-	 */
-	async exportMarkdownVault(): Promise<{ blob: Blob; filename: string }> {
-		const url = `${this.config.baseUrl}/vault/markdown-export`;
-		const headers: Record<string, string> = {};
-		if (this.token) {
-			headers['Authorization'] = `Bearer ${this.token}`;
-		}
-
-		const controller = new AbortController();
-		const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
-
-		try {
-			const response = await fetch(url, {
-				method: 'GET',
-				headers,
-				signal: controller.signal
-			});
-
-			if (response.status === 401) {
-				this.clearToken();
-				if (typeof window !== 'undefined') {
-					window.dispatchEvent(new CustomEvent('auth:expired'));
-				}
-				throw new HttpError('Authentication required', response.status);
-			}
-
-			if (!response.ok) {
-				let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
-				try {
-					const errorData: { detail?: unknown } = await response.json();
-					errorMessage = formatApiDetail(errorData.detail, errorMessage);
-				} catch {
-					// use default message
-				}
-				throw new HttpError(errorMessage, response.status);
-			}
-
-			const blob = await response.blob();
-			const filename =
-				parseContentDispositionFilename(response.headers.get('content-disposition')) ??
-				'flit-vault-export.zip';
-			return { blob, filename };
-		} finally {
-			clearTimeout(timeoutId);
-		}
-	}
-
-	/**
-	 * Import a markdown vault ZIP archive.
-	 * POST /vault/markdown-import (multipart/form-data, field: file). Requires Bearer auth.
-	 */
-	async importMarkdownVault(file: File): Promise<VaultMarkdownImportResult> {
+	async importVault(vaultId: string, file: File): Promise<VaultImportResult> {
 		const formData = new FormData();
 		formData.append('file', file);
-		const response = await this.request<VaultMarkdownImportResult>('/vault/markdown-import', {
+		const response = await this.request<VaultImportResult>(`/v1/vaults/${vaultId}/import`, {
 			method: 'POST',
 			body: formData
 		});
 		return response.data;
 	}
+
+	async listFiles(
+		params: { vault_id?: string; tag?: string; pinned?: boolean } = {}
+	): Promise<VaultFileListItem[]> {
+		const endpoint = endpointWithQuery('/v1/files', params);
+		const response = await this.request<VaultFileListItem[]>(endpoint, { method: 'GET' });
+		return response.data.map(normalizeFileListItem);
+	}
+
+	async createFile(path: string, content: string, vaultId?: string): Promise<VaultFileRead> {
+		const endpoint = endpointWithQuery('/v1/files', { path, vault_id: vaultId });
+		const response = await this.request<VaultFileRead>(endpoint, {
+			method: 'POST',
+			body: content
+		});
+		return normalizeFileRead(response.data);
+	}
+
+	async getFile(fileId: string): Promise<VaultFileRead> {
+		const response = await this.request<VaultFileRead>(`/v1/files/${fileId}`, { method: 'GET' });
+		return normalizeFileRead(response.data);
+	}
+
+	async putFile(fileId: string, content: string, baseSha256?: string): Promise<VaultFileRead> {
+		const endpoint = endpointWithQuery(`/v1/files/${fileId}`, { base_sha256: baseSha256 });
+		const response = await this.request<VaultFileRead>(endpoint, {
+			method: 'PUT',
+			body: content
+		});
+		return normalizeFileRead(response.data);
+	}
+
+	async patchFile(fileId: string, body: VaultFilePatch): Promise<VaultFileRead> {
+		const response = await this.request<VaultFileRead>(`/v1/files/${fileId}`, {
+			method: 'PATCH',
+			body
+		});
+		return normalizeFileRead(response.data);
+	}
+
+	async deleteFile(fileId: string): Promise<void> {
+		await this.request<void>(`/v1/files/${fileId}`, { method: 'DELETE' });
+	}
+
+	async appendFile(fileId: string, path: string, content = ''): Promise<VaultFileRead> {
+		const endpoint = endpointWithQuery(`/v1/files/${fileId}/append`, { path });
+		const response = await this.request<VaultFileRead>(endpoint, {
+			method: 'POST',
+			body: content
+		});
+		return normalizeFileRead(response.data);
+	}
+
+	async getFileLinks(fileId: string): Promise<VaultLinksRead> {
+		const response = await this.request<VaultLinksRead>(`/v1/files/${fileId}/links`, {
+			method: 'GET'
+		});
+		return response.data;
+	}
+
+	async listSuggestions(fileId: string): Promise<VaultSuggestionRead[]> {
+		const response = await this.request<VaultSuggestionRead[]>(`/v1/files/${fileId}/suggestions`, {
+			method: 'GET'
+		});
+		return response.data;
+	}
+
+	async searchFiles(q: string, vaultId?: string): Promise<VaultSearchHit[]> {
+		const endpoint = endpointWithQuery('/v1/search', { q, vault_id: vaultId });
+		const response = await this.request<VaultSearchHit[]>(endpoint, { method: 'GET' });
+		return response.data;
+	}
+
+	async acceptSuggestion(suggestionId: string): Promise<VaultSuggestionResult> {
+		const response = await this.request<VaultSuggestionResult>(
+			`/v1/suggestions/${suggestionId}/accept`,
+			{ method: 'POST' }
+		);
+		return response.data;
+	}
+
+	async rejectSuggestion(suggestionId: string): Promise<VaultSuggestionResult> {
+		const response = await this.request<VaultSuggestionResult>(
+			`/v1/suggestions/${suggestionId}/reject`,
+			{ method: 'POST' }
+		);
+		return response.data;
+	}
+
+	async listTags(vaultId?: string): Promise<VaultTagCount[]> {
+		const endpoint = endpointWithQuery('/v1/tags', { vault_id: vaultId });
+		const response = await this.request<VaultTagCount[]>(endpoint, { method: 'GET' });
+		return response.data;
+	}
+
+	async renameTag(tag: string, name: string, vaultId?: string): Promise<VaultTagCount> {
+		const endpoint = endpointWithQuery(`/v1/tags/${encodeTagPath(tag)}`, { vault_id: vaultId });
+		const response = await this.request<VaultTagCount>(endpoint, {
+			method: 'PATCH',
+			body: { name }
+		});
+		return response.data;
+	}
+
+	async deleteTag(tag: string, vaultId?: string): Promise<void> {
+		const endpoint = endpointWithQuery(`/v1/tags/${encodeTagPath(tag)}`, { vault_id: vaultId });
+		await this.request<void>(endpoint, { method: 'DELETE' });
+	}
+}
+
+function encodeTagPath(tag: string): string {
+	return tag
+		.split('/')
+		.map((part) => encodeURIComponent(part))
+		.join('/');
+}
+
+function normalizeFileListItem(item: VaultFileListItem): VaultFileListItem {
+	return {
+		...item,
+		pinned: item.pinned === true,
+		color: item.color ?? null,
+		updated_at: item.updated_at ?? '',
+		tags: Array.isArray(item.tags) ? item.tags : []
+	};
+}
+
+function normalizeFileRead(item: VaultFileRead): VaultFileRead {
+	return { ...normalizeFileListItem(item), content: item.content ?? '' };
 }
 
 /**

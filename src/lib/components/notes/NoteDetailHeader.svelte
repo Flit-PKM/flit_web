@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { NoteDetail } from '$lib/types/note';
+	import type { VaultFileRead } from '$lib/types/vault';
 	import { formatNoteDate } from '$lib/utils/note-detail';
+	import { stemOf } from '$lib/utils/vault-path';
 	import NoteOptionsMenu from './NoteOptionsMenu.svelte';
 
 	let {
@@ -10,32 +11,27 @@
 		isAppending = false,
 		saveError = '',
 		saveStatus = 'idle' as 'idle' | 'saving' | 'saved' | 'error',
-		pendingAgentEditCount = 0,
-		agentEditsBusy = false,
+		pendingSuggestionCount = 0,
 		onTitleChange,
 		onAppend,
 		onTogglePin,
-		onDelete,
-		onAcceptAllAgentEdits,
-		onRejectAllAgentEdits
+		onDelete
 	}: {
-		note: NoteDetail;
+		note: VaultFileRead;
 		liveTitle?: string;
 		isSaving?: boolean;
 		isAppending?: boolean;
 		saveError?: string;
 		saveStatus?: 'idle' | 'saving' | 'saved' | 'error';
-		pendingAgentEditCount?: number;
-		agentEditsBusy?: boolean;
+		pendingSuggestionCount?: number;
 		onTitleChange: (value: string) => void;
 		onAppend: () => void;
 		onTogglePin: () => void;
 		onDelete: () => void;
-		onAcceptAllAgentEdits: () => void;
-		onRejectAllAgentEdits: () => void;
 	} = $props();
 
 	let optionsOpen = $state(false);
+	let title = $derived(liveTitle || stemOf(note.path));
 
 	const statusLabel = $derived(
 		saveStatus === 'saving'
@@ -80,34 +76,10 @@
 			/>
 		</div>
 		<div class="cluster cluster--start note-detail__header-actions">
-			{#if pendingAgentEditCount > 0}
-				<div
-					class="note-detail__agent-edits cluster cluster--tight cluster--align-start"
-					role="region"
-					aria-label="Agent edits"
-				>
-					<span class="note-detail__agent-edits-label" role="status">
-						[{pendingAgentEditCount}] Agent edits
-					</span>
-					<div class="suggestion-splice__chip-row">
-						<button
-							type="button"
-							class="btn suggestion-splice__chip suggestion-splice__chip--accept"
-							disabled={agentEditsBusy}
-							onclick={() => onAcceptAllAgentEdits()}
-						>
-							Accept All
-						</button>
-						<button
-							type="button"
-							class="btn suggestion-splice__chip suggestion-splice__chip--reject"
-							disabled={agentEditsBusy}
-							onclick={() => onRejectAllAgentEdits()}
-						>
-							Reject All
-						</button>
-					</div>
-				</div>
+			{#if pendingSuggestionCount > 0}
+				<span class="note-detail__agent-edits-label" role="status">
+					[{pendingSuggestionCount}] Suggestions
+				</span>
 			{/if}
 			{#if statusLabel}
 				<span class="note-save-status" role="status" aria-live="polite">{statusLabel}</span>
@@ -122,7 +94,7 @@
 					aria-controls={`note-options-${note.id}`}
 					onclick={toggleOptions}
 				>
-					<span class="visually-hidden">Open options for {liveTitle || note.title}</span>
+					<span class="visually-hidden">Open options for {title}</span>
 					<svg class="icon_sm" viewBox="0 0 24 24">
 						<path
 							d="M12 6.75a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm0 6.5a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm0 6.5a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z"
@@ -131,6 +103,7 @@
 				</button>
 				<NoteOptionsMenu
 					{note}
+					{title}
 					isOpen={optionsOpen}
 					isPinning={isSaving}
 					{isAppending}
@@ -151,7 +124,9 @@
 			</div>
 		</div>
 	</div>
-	<p class="card__meta">Updated {formatNoteDate(note.updated_at)}</p>
+	{#if note.updated_at}
+		<p class="card__meta">Updated {formatNoteDate(note.updated_at)}</p>
+	{/if}
 	{#if saveError}
 		<p class="form-group__error note-detail__save-error">{saveError}</p>
 	{/if}

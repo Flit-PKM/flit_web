@@ -101,7 +101,7 @@ export const CORE_PLAN_FEATURES = [
 	'Multi-device sync and backup',
 	'Encryption at rest',
 	'MCP access',
-	'Markdown notes and categories',
+	'Markdown notes and tags',
 	'Connected apps'
 ] as const;
 

@@ -1,12 +1,4 @@
-import type { RelationshipRead, RelationshipType } from '$lib/types/note';
-
-export const RELATIONSHIP_TYPES: RelationshipType[] = [
-	'RELATED_TO',
-	'FOLLOWS_ON',
-	'SIMILAR_TO',
-	'CONTRADICTS',
-	'REFERENCES'
-];
+import type { RelationshipType } from '$lib/types/vault';
 
 export function normalizeNoteTitle(value: string): string {
 	return value.trim();
@@ -24,17 +16,22 @@ export function formatRelationshipType(type: string): string {
 		.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export function formatRelationshipTypeLabel(rel: RelationshipRead, currentNoteId: number): string {
-	if (rel.type === 'FOLLOWS_ON') {
-		return currentNoteId === rel.note_a_id ? 'Follows from' : 'Follows to';
-	}
-	return formatRelationshipType(rel.type);
+export function formatRelationshipLabel(relType: string): string {
+	if (relType === 'follows') return 'Comes after';
+	if (relType === 'followed_by') return 'Followed by';
+	if (relType === 'contradicted_by') return 'Contradicted by';
+	if (relType === 'supported_by') return 'Supported by';
+	if (relType === 'referenced_by') return 'Referenced by';
+	return formatRelationshipType(relType);
 }
 
 export function formatNoteDate(iso: string): string {
+	if (!iso) return '';
 	try {
 		return new Date(iso).toLocaleString();
 	} catch {
 		return iso;
 	}
 }
+
+export type { RelationshipType };

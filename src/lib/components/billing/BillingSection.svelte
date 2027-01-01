@@ -146,7 +146,7 @@
 
 	function handleGuestPlanSelect(plan: PendingBillingPlan) {
 		setPendingBillingPlan(plan);
-		goto(`${resolve('/login')}?mode=register` as Parameters<typeof goto>[0]);
+		goto(resolve('/login?mode=register'));
 	}
 
 	async function handleOpenPortal() {

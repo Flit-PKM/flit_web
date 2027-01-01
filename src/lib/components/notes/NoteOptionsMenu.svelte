@@ -1,8 +1,9 @@
 <script lang="ts">
-	import type { NoteRead } from '$lib/types/note';
+	import type { VaultFileListItem } from '$lib/types/vault';
 
 	let {
 		note,
+		title,
 		isOpen = false,
 		isPinning = false,
 		isAppending = false,
@@ -11,7 +12,8 @@
 		onDelete,
 		onClose
 	}: {
-		note: NoteRead;
+		note: VaultFileListItem;
+		title: string;
 		isOpen?: boolean;
 		isPinning?: boolean;
 		isAppending?: boolean;
@@ -50,7 +52,7 @@
 		id={`note-options-${note.id}`}
 		class="note-list__options-menu"
 		role="menu"
-		aria-label={`Actions for ${note.title}`}
+		aria-label={`Actions for ${title}`}
 	>
 		<button
 			type="button"

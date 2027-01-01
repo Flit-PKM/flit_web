@@ -1,29 +1,21 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/stores';
-	import { get } from 'svelte/store';
 	import { isAuthenticated } from '$lib/stores/auth';
-	import {
-		applyNoteListSyncPatch,
-		clearNoteListSync,
-		noteListSync
-	} from '$lib/stores/noteListSync';
 	import { apiClient } from '$lib/api/client';
 	import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
 	import NoteListCard from '$lib/components/notes/NoteListCard.svelte';
-	import NotesCategoryManager from '$lib/components/notes/NotesCategoryManager.svelte';
+	import NotesTagManager from '$lib/components/notes/NotesTagManager.svelte';
 	import NotesSearchFilters from '$lib/components/notes/NotesSearchFilters.svelte';
-	import { filterNotDeleted } from '$lib/utils/filter';
-	import { errorLogger, captureApiError } from '$lib/utils/error-handler';
-	import { getCachedNotePreviewHtml } from '$lib/utils/markdown-preview-cache';
-	import { normalizeNoteRead, normalizeNotesPage } from '$lib/utils/notes';
+	import { captureApiError } from '$lib/utils/error-handler';
 	import { debounceTrailing } from '$lib/utils/debounce';
 	import { confirmAction } from '$lib/stores/confirmDialog';
 	import { createNoteAndNavigate } from '$lib/utils/note-create';
+	import { stemOf } from '$lib/utils/vault-path';
 	import SeoHead from '$lib/components/SeoHead.svelte';
-	import type { NoteRead, CategoryRead } from '$lib/types/note';
+	import type { VaultFileListItem, VaultRead, VaultTagCount } from '$lib/types/vault';
 
 	const notesListPath = resolve('/notes');
 
@@ -31,210 +23,71 @@
 		return pathname === notesListPath || pathname === `${notesListPath}/`;
 	}
 
-	function mergeLoadedNotes(pageNotes: NoteRead[]): NoteRead[] {
-		const patch = get(noteListSync);
-		if (!patch) return pageNotes;
-		const merged = applyNoteListSyncPatch(pageNotes, patch);
-		if (!merged) return pageNotes;
-		clearNoteListSync();
-		return merged;
-	}
-
-	const previewHtmlByNoteId = $derived.by(() => {
-		const m: Record<number, string> = {};
-		for (const n of notes) {
-			m[n.id] = getCachedNotePreviewHtml(n.id, n.content ?? '');
-		}
-		return m;
-	});
-
-	function hasPreview(content: string): boolean {
-		if (!content?.trim()) return false;
-		return content.split('\n').slice(0, 3).join('\n').trim().length > 0;
-	}
-
 	let isLoading = $state(true);
-	let notes = $state<NoteRead[]>([]);
-	let pinnedNotes = $derived(notes.filter((n) => n.pinned));
-	let unpinnedNotes = $derived(notes.filter((n) => !n.pinned));
-	let categories = $state<CategoryRead[]>([]);
+	let notes = $state<VaultFileListItem[]>([]);
+	let vaults = $state<VaultRead[]>([]);
+	let tags = $state<VaultTagCount[]>([]);
 	let error = $state('');
-	const PAGE_SIZE = 10;
-	let skip = $state(0);
-	let hasMore = $state(true);
-	let isLoadingMore = $state(false);
 	let loadGeneration = 0;
-	let loadMoreSentinel = $state<HTMLDivElement | null>(null);
 
-	// Search and filter state
 	let searchQuery = $state('');
-	let selectedCategory = $state('');
-	const reloadNotesDebounced = debounceTrailing(() => resetAndLoadNotes(), 400);
+	let selectedVault = $state('');
+	let selectedTag = $state('');
+	let pinnedOnly = $state(false);
+	const reloadNotesDebounced = debounceTrailing(() => loadNotes(), 400);
 
-	// Category create/delete
-	let showCreateCategory = $state(false);
-	let newCategoryName = $state('');
-	let categoryError = $state('');
-	let isCategoryBusy = $state(false);
+	let showTagTools = $state(false);
+	let tagError = $state('');
+	let isTagBusy = $state(false);
 
-	// New note
 	let isCreatingNote = $state(false);
-	let failedCreateNoteId = $state<number | null>(null);
-
-	// Per-note actions
-	let isAppendingNoteId = $state<number | null>(null);
-	let isPinningNoteId = $state<number | null>(null);
-	let activeOptionsNoteId = $state<number | null>(null);
+	let failedCreateNoteId = $state<string | null>(null);
+	let isAppendingNoteId = $state<string | null>(null);
+	let isPinningNoteId = $state<string | null>(null);
+	let activeOptionsNoteId = $state<string | null>(null);
 	let notesRouteActive = $state(false);
 
-	function dedupeById(existing: NoteRead[], incoming: NoteRead[]): NoteRead[] {
-		const seen = new Set(existing.map((note) => note.id));
-		return incoming.filter((note) => !seen.has(note.id));
-	}
+	let pinnedNotes = $derived(notes.filter((n) => n.pinned));
+	let unpinnedNotes = $derived(notes.filter((n) => !n.pinned));
+	let hasActiveFilters = $derived(
+		searchQuery !== '' || selectedVault !== '' || selectedTag !== '' || pinnedOnly
+	);
 
-	function sortNotesPinnedThenUpdated(items: NoteRead[]): NoteRead[] {
-		return [...items].sort((a, b) => {
-			if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-			return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
-		});
-	}
-
-	async function loadNotesPage({ reset }: { reset: boolean }) {
+	async function loadMeta() {
 		if (!$isAuthenticated) return;
-		if (!reset && (isLoading || isLoadingMore || !hasMore)) {
-			errorLogger.logDebug('Skipping load-more request', {
-				reason: isLoading
-					? 'initial-loading'
-					: isLoadingMore
-						? 'already-loading-more'
-						: 'no-more-pages',
-				skip,
-				hasMore,
-				isLoading,
-				isLoadingMore
-			});
-			return;
-		}
-
-		const currentGeneration = reset ? ++loadGeneration : loadGeneration;
-		const pageSkip = reset ? 0 : skip;
-
-		if (reset) {
-			isLoading = true;
-			error = '';
-			notes = [];
-			skip = 0;
-			hasMore = true;
-			errorLogger.logDebug('Resetting notes pagination state', {
-				search: searchQuery || null,
-				filter: selectedCategory || null,
-				pageSize: PAGE_SIZE,
-				generation: currentGeneration
-			});
-		} else {
-			isLoadingMore = true;
-			errorLogger.logInfo('Loading more notes', {
-				component: 'NotesList',
-				operation: 'loadMoreNotes',
-				skip: pageSkip,
-				limit: PAGE_SIZE,
-				alreadyLoaded: notes.length
-			});
-			errorLogger.logDebug('Starting load-more request', {
-				skip: pageSkip,
-				pageSize: PAGE_SIZE,
-				alreadyLoaded: notes.length,
-				generation: currentGeneration
-			});
-		}
-
 		try {
-			errorLogger.logDebug('Loading notes page', {
-				search: searchQuery,
-				filter: selectedCategory,
-				skip: pageSkip,
-				limit: PAGE_SIZE
-			});
-			const raw = await apiClient.getNotes({
-				skip: pageSkip,
-				limit: PAGE_SIZE,
-				search: searchQuery || undefined,
-				filter: selectedCategory || undefined
-			});
+			vaults = await apiClient.listVaults();
+			tags = await apiClient.listTags(selectedVault || undefined);
+		} catch (err) {
+			captureApiError(err, { component: 'NotesList', operation: 'loadMeta' });
+		}
+	}
 
-			if (currentGeneration !== loadGeneration) {
-				errorLogger.logDebug('Ignoring stale notes response', {
-					responseGeneration: currentGeneration,
-					activeGeneration: loadGeneration,
-					reset,
-					skip: pageSkip
-				});
-				return;
-			}
-
-			const pageNotes = mergeLoadedNotes(normalizeNotesPage(raw));
-			if (reset) {
-				notes = pageNotes;
-			} else {
-				notes = [...notes, ...dedupeById(notes, pageNotes)];
-			}
-
-			skip = pageSkip + pageNotes.length;
-			hasMore = pageNotes.length === PAGE_SIZE;
-			if (!reset) {
-				errorLogger.logInfo('Load-more completed', {
-					component: 'NotesList',
-					operation: 'loadMoreNotes',
-					added: pageNotes.length,
-					totalLoaded: notes.length,
-					nextSkip: skip,
-					hasMore
-				});
-			}
-			errorLogger.logDebug('Notes page loaded successfully', {
-				mode: reset ? 'reset' : 'append',
-				pageCount: pageNotes.length,
-				totalLoaded: notes.length,
-				hasMore,
-				nextSkip: skip
+	async function loadNotes() {
+		if (!$isAuthenticated) return;
+		const currentGeneration = ++loadGeneration;
+		isLoading = true;
+		error = '';
+		try {
+			const listed = await apiClient.listFiles({
+				vault_id: selectedVault || undefined,
+				tag: selectedTag || undefined,
+				pinned: pinnedOnly ? true : undefined
 			});
+			let next = listed;
+			if (searchQuery.trim()) {
+				const hits = await apiClient.searchFiles(searchQuery.trim(), selectedVault || undefined);
+				const ids = new Set(hits.map((hit) => hit.file_id));
+				next = listed.filter((note) => ids.has(note.id));
+			}
+			if (currentGeneration !== loadGeneration) return;
+			notes = next;
 		} catch (err) {
 			if (currentGeneration !== loadGeneration) return;
-			error = captureApiError(err, {
-				component: 'NotesList',
-				operation: reset ? 'loadNotes' : 'loadMoreNotes',
-				search: searchQuery,
-				filter: selectedCategory,
-				skip: pageSkip,
-				limit: PAGE_SIZE
-			});
+			error = captureApiError(err, { component: 'NotesList', operation: 'loadNotes' });
 		} finally {
-			if (currentGeneration === loadGeneration) {
-				if (reset) {
-					isLoading = false;
-				} else {
-					isLoadingMore = false;
-				}
-			}
+			if (currentGeneration === loadGeneration) isLoading = false;
 		}
-	}
-
-	async function resetAndLoadNotes() {
-		errorLogger.logDebug('Requesting notes reset+load', {
-			search: searchQuery || null,
-			filter: selectedCategory || null
-		});
-		await loadNotesPage({ reset: true });
-	}
-
-	async function loadMoreNotes() {
-		errorLogger.logDebug('Requesting notes load-more', {
-			skip,
-			hasMore,
-			isLoading,
-			isLoadingMore
-		});
-		await loadNotesPage({ reset: false });
 	}
 
 	function handleSearchInput(event: Event) {
@@ -242,105 +95,29 @@
 		reloadNotesDebounced.schedule();
 	}
 
-	function handleCategoryChange(event: Event) {
-		selectedCategory = (event.target as HTMLSelectElement).value;
-		reloadNotesDebounced.schedule();
+	function handleVaultChange(event: Event) {
+		selectedVault = (event.target as HTMLSelectElement).value;
+		void loadMeta();
+		void loadNotes();
 	}
 
-	// Clear all filters
+	function handleTagChange(event: Event) {
+		selectedTag = (event.target as HTMLSelectElement).value;
+		void loadNotes();
+	}
+
+	function handlePinnedChange(event: Event) {
+		pinnedOnly = (event.target as HTMLInputElement).checked;
+		void loadNotes();
+	}
+
 	function clearFilters() {
 		searchQuery = '';
-		selectedCategory = '';
-		resetAndLoadNotes();
-	}
-
-	// Check if any filters are active
-	let hasActiveFilters = $derived(searchQuery !== '' || selectedCategory !== '');
-
-	// Resolve selected category id for delete
-	let selectedCategoryId = $derived(
-		selectedCategory ? categories.find((c) => c.name === selectedCategory)?.id : undefined
-	);
-
-	async function fetchCategories() {
-		if (!$isAuthenticated) return;
-		try {
-			errorLogger.logDebug('Loading categories');
-			const rawCategories = await apiClient.getCategories({ limit: 1000 });
-			categories = filterNotDeleted(rawCategories);
-			errorLogger.logDebug('Categories loaded successfully', { count: categories.length });
-		} catch (err) {
-			captureApiError(err, { component: 'NotesList', operation: 'loadCategories' });
-			// Don't set error message for categories - it's not critical for note list
-		}
-	}
-
-	function openCreateCategory() {
-		showCreateCategory = true;
-		newCategoryName = '';
-		categoryError = '';
-	}
-
-	function toggleCategoryTools() {
-		if (showCreateCategory) cancelCreateCategory();
-		else openCreateCategory();
-	}
-
-	function cancelCreateCategory() {
-		showCreateCategory = false;
-		newCategoryName = '';
-		categoryError = '';
-	}
-
-	async function submitCreateCategory() {
-		const name = newCategoryName.trim();
-		if (!name) {
-			categoryError = 'Name is required.';
-			return;
-		}
-		isCategoryBusy = true;
-		categoryError = '';
-		try {
-			errorLogger.logDebug('Creating category', { name });
-			const created = await apiClient.createCategory({ name });
-			categories = [...filterNotDeleted(categories), created];
-			showCreateCategory = false;
-			newCategoryName = '';
-			errorLogger.logDebug('Category created successfully', { categoryId: created.id });
-		} catch (err) {
-			categoryError = captureApiError(err, {
-				component: 'NotesList',
-				operation: 'createCategory',
-				categoryName: name
-			});
-		} finally {
-			isCategoryBusy = false;
-		}
-	}
-
-	async function deleteSelectedCategory() {
-		const id = selectedCategoryId;
-		const name = selectedCategory;
-		if (id === undefined || !name) return;
-		if (!(await confirmAction(`Delete category "${name}"?`))) return;
-		isCategoryBusy = true;
-		categoryError = '';
-		try {
-			errorLogger.logDebug('Deleting category', { categoryId: id });
-			await apiClient.deleteCategory(id);
-			selectedCategory = '';
-			await fetchCategories();
-			await resetAndLoadNotes();
-			errorLogger.logDebug('Category deleted successfully', { categoryId: id });
-		} catch (err) {
-			categoryError = captureApiError(err, {
-				component: 'NotesList',
-				operation: 'deleteCategory',
-				categoryId: id
-			});
-		} finally {
-			isCategoryBusy = false;
-		}
+		selectedVault = '';
+		selectedTag = '';
+		pinnedOnly = false;
+		void loadMeta();
+		void loadNotes();
 	}
 
 	async function createNewNote() {
@@ -348,11 +125,13 @@
 		isCreatingNote = true;
 		error = '';
 		failedCreateNoteId = null;
-		errorLogger.logDebug('Creating new note');
-		const result = await createNoteAndNavigate({ apiClient, goto, resolve });
-		if (result.success) {
-			errorLogger.logDebug('New note created successfully', { noteId: result.note.id });
-		} else {
+		const result = await createNoteAndNavigate({
+			apiClient,
+			goto,
+			resolve,
+			vaultId: selectedVault || undefined
+		});
+		if (!result.success) {
 			error = captureApiError(new Error(result.error), {
 				component: 'NotesList',
 				operation: 'createNote'
@@ -362,24 +141,18 @@
 		isCreatingNote = false;
 	}
 
-	async function appendNote(oldNoteId: number) {
+	async function appendNote(oldNoteId: string) {
 		if (!$isAuthenticated || isAppendingNoteId != null) return;
 		isAppendingNoteId = oldNoteId;
 		error = '';
 		failedCreateNoteId = null;
-		errorLogger.logDebug('Appending note', { appendFromNoteId: oldNoteId });
 		const result = await createNoteAndNavigate({
 			apiClient,
 			goto,
 			resolve,
 			appendFromNoteId: oldNoteId
 		});
-		if (result.success) {
-			errorLogger.logDebug('Append note created successfully', {
-				sourceNoteId: oldNoteId,
-				newNoteId: result.note.id
-			});
-		} else {
+		if (!result.success) {
 			error = captureApiError(new Error(result.error), {
 				component: 'NotesList',
 				operation: 'appendNote',
@@ -393,44 +166,32 @@
 	async function deleteFailedDraftNote() {
 		if (failedCreateNoteId == null) return;
 		try {
-			await apiClient.deleteNote(failedCreateNoteId);
+			await apiClient.deleteFile(failedCreateNoteId);
 			failedCreateNoteId = null;
 			error = '';
 		} catch (err) {
-			error = captureApiError(err, {
-				component: 'NotesList',
-				operation: 'deleteFailedDraftNote'
-			});
+			error = captureApiError(err, { component: 'NotesList', operation: 'deleteFailedDraftNote' });
 		}
 	}
 
 	function openFailedDraftNote() {
 		if (failedCreateNoteId == null) return;
-		void goto(resolve(`/notes/${failedCreateNoteId}?edit=1`));
+		void goto(resolve(`/notes/${failedCreateNoteId}`));
 	}
 
-	function toggleNoteOptions(noteId: number) {
+	function toggleNoteOptions(noteId: string) {
 		activeOptionsNoteId = activeOptionsNoteId === noteId ? null : noteId;
 	}
 
-	async function deleteNote(noteId: number, noteTitle: string) {
+	async function deleteNote(noteId: string, noteTitle: string) {
 		if (!$isAuthenticated) return;
 		if (!(await confirmAction(`Delete note "${noteTitle}"? This cannot be undone.`))) return;
 		error = '';
 		try {
-			errorLogger.logDebug('Deleting note', { noteId });
-			await apiClient.deleteNote(noteId);
+			await apiClient.deleteFile(noteId);
 			notes = notes.filter((n) => n.id !== noteId);
-			if (hasMore && notes.length < PAGE_SIZE) {
-				await loadMoreNotes();
-			}
-			errorLogger.logDebug('Note deleted successfully', { noteId });
 		} catch (err) {
-			error = captureApiError(err, {
-				component: 'NotesList',
-				operation: 'deleteNote',
-				noteId
-			});
+			error = captureApiError(err, { component: 'NotesList', operation: 'deleteNote', noteId });
 		}
 	}
 
@@ -438,22 +199,14 @@
 		activeOptionsNoteId = null;
 	}
 
-	async function togglePin(noteItem: NoteRead) {
-		if (!$isAuthenticated) return;
-		if (isPinningNoteId != null) return;
+	async function togglePin(noteItem: VaultFileListItem) {
+		if (!$isAuthenticated || isPinningNoteId != null) return;
 		isPinningNoteId = noteItem.id;
 		error = '';
 		try {
-			errorLogger.logDebug('Toggling note pin', {
-				noteId: noteItem.id,
-				nextPinned: !noteItem.pinned
-			});
-			const updated = await apiClient.updateNote(noteItem.id, { pinned: !noteItem.pinned });
-			notes = sortNotesPinnedThenUpdated(
-				notes.map((n) => (n.id === noteItem.id ? normalizeNoteRead({ ...n, ...updated }) : n))
-			);
+			const updated = await apiClient.patchFile(noteItem.id, { pinned: !noteItem.pinned });
+			notes = notes.map((n) => (n.id === noteItem.id ? { ...n, ...updated } : n));
 			closeNoteOptions();
-			errorLogger.logDebug('Note pin toggled', { noteId: noteItem.id });
 		} catch (err) {
 			error = captureApiError(err, {
 				component: 'NotesList',
@@ -465,18 +218,38 @@
 		}
 	}
 
-	onMount(async () => {
-		if (!$isAuthenticated) {
-			isLoading = false;
-			return;
+	async function renameTag(tag: string, name: string) {
+		const next = name.trim().replace(/^#/, '');
+		if (!next) return;
+		isTagBusy = true;
+		tagError = '';
+		try {
+			await apiClient.renameTag(tag, next, selectedVault || undefined);
+			if (selectedTag === tag) selectedTag = next;
+			await loadMeta();
+			await loadNotes();
+		} catch (err) {
+			tagError = captureApiError(err, { component: 'NotesList', operation: 'renameTag' });
+		} finally {
+			isTagBusy = false;
 		}
+	}
 
-		await fetchCategories();
-		const categoryParam = $page.url.searchParams.get('category');
-		if (categoryParam) {
-			selectedCategory = decodeURIComponent(categoryParam);
+	async function deleteTag(tag: string) {
+		if (!(await confirmAction(`Delete tag "${tag}" from all notes?`))) return;
+		isTagBusy = true;
+		tagError = '';
+		try {
+			await apiClient.deleteTag(tag, selectedVault || undefined);
+			if (selectedTag === tag) selectedTag = '';
+			await loadMeta();
+			await loadNotes();
+		} catch (err) {
+			tagError = captureApiError(err, { component: 'NotesList', operation: 'deleteTag' });
+		} finally {
+			isTagBusy = false;
 		}
-	});
+	}
 
 	$effect(() => {
 		if (!$isAuthenticated || !isNotesListPath($page.url.pathname)) {
@@ -486,50 +259,11 @@
 		const returning = notesRouteActive;
 		notesRouteActive = true;
 		if (!returning) {
-			void resetAndLoadNotes();
+			const tagParam = $page.url.searchParams.get('tag');
+			if (tagParam) selectedTag = decodeURIComponent(tagParam);
+			void loadMeta();
+			void loadNotes();
 		}
-	});
-
-	$effect(() => {
-		if (typeof IntersectionObserver === 'undefined' || !loadMoreSentinel) return;
-		errorLogger.logDebug('Setting up notes load-more observer', {
-			rootMargin: '300px 0px',
-			threshold: 0
-		});
-		const observer = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (entry.isIntersecting) {
-						errorLogger.logInfo('Load-more sentinel intersected', {
-							component: 'NotesList',
-							operation: 'observeLoadMoreSentinel',
-							skip,
-							hasMore,
-							isLoading,
-							isLoadingMore
-						});
-						errorLogger.logDebug('Load-more sentinel intersected', {
-							skip,
-							hasMore,
-							isLoading,
-							isLoadingMore
-						});
-						loadMoreNotes();
-					}
-				}
-			},
-			{
-				root: null,
-				rootMargin: '300px 0px',
-				threshold: 0
-			}
-		);
-		observer.observe(loadMoreSentinel);
-
-		return () => {
-			errorLogger.logDebug('Tearing down notes load-more observer');
-			observer.disconnect();
-		};
 	});
 
 	onDestroy(() => {
@@ -543,9 +277,7 @@
 		if (activeOptionsNoteId !== null) closeNoteOptions();
 	}}
 	onkeydown={(event) => {
-		if (event.key === 'Escape' && activeOptionsNoteId !== null) {
-			closeNoteOptions();
-		}
+		if (event.key === 'Escape' && activeOptionsNoteId !== null) closeNoteOptions();
 	}}
 />
 
@@ -553,28 +285,29 @@
 
 <NotesSearchFilters
 	{searchQuery}
-	{selectedCategory}
-	{categories}
+	{selectedVault}
+	{selectedTag}
+	{pinnedOnly}
+	{vaults}
+	{tags}
 	{hasActiveFilters}
-	{isCategoryBusy}
 	{isCreatingNote}
-	showCategoryTools={showCreateCategory}
-	{selectedCategoryId}
+	{showTagTools}
 	onSearchInput={handleSearchInput}
-	onCategoryChange={handleCategoryChange}
+	onVaultChange={handleVaultChange}
+	onTagChange={handleTagChange}
+	onPinnedChange={handlePinnedChange}
 	onClearFilters={clearFilters}
-	onToggleCategories={toggleCategoryTools}
+	onToggleTags={() => (showTagTools = !showTagTools)}
 	onCreateNote={createNewNote}
-	onDeleteSelectedCategory={deleteSelectedCategory}
 />
-<NotesCategoryManager
-	{showCreateCategory}
-	{newCategoryName}
-	{categoryError}
-	{isCategoryBusy}
-	onNameInput={(v) => (newCategoryName = v)}
-	onSubmit={submitCreateCategory}
-	onCancel={cancelCreateCategory}
+<NotesTagManager
+	open={showTagTools}
+	{tags}
+	busy={isTagBusy}
+	error={tagError}
+	onRename={(tag, name) => void renameTag(tag, name)}
+	onDelete={(tag) => void deleteTag(tag)}
 />
 
 {#if isLoading}
@@ -615,8 +348,6 @@
 				{#each pinnedNotes as note (note.id)}
 					<NoteListCard
 						{note}
-						previewHtml={previewHtmlByNoteId[note.id] ?? ''}
-						showPreview={hasPreview(note.content)}
 						isOptionsOpen={activeOptionsNoteId === note.id}
 						isPinning={isPinningNoteId != null}
 						isAppending={isAppendingNoteId === note.id}
@@ -631,7 +362,7 @@
 							closeNoteOptions();
 						}}
 						onDelete={() => {
-							deleteNote(note.id, note.title);
+							deleteNote(note.id, stemOf(note.path));
 							closeNoteOptions();
 						}}
 						onCloseOptions={closeNoteOptions}
@@ -643,8 +374,6 @@
 	{#each unpinnedNotes as note (note.id)}
 		<NoteListCard
 			{note}
-			previewHtml={previewHtmlByNoteId[note.id] ?? ''}
-			showPreview={hasPreview(note.content)}
 			isOptionsOpen={activeOptionsNoteId === note.id}
 			isPinning={isPinningNoteId != null}
 			isAppending={isAppendingNoteId === note.id}
@@ -659,23 +388,10 @@
 				closeNoteOptions();
 			}}
 			onDelete={() => {
-				deleteNote(note.id, note.title);
+				deleteNote(note.id, stemOf(note.path));
 				closeNoteOptions();
 			}}
 			onCloseOptions={closeNoteOptions}
 		/>
 	{/each}
-	{#if isLoadingMore}
-		<p class="muted">Loading more notes...</p>
-	{/if}
-	{#if hasMore && !isLoading && !isLoadingMore}
-		<div class="cluster cluster--center mt-sm">
-			<button type="button" class="btn btn-secondary" onclick={() => loadMoreNotes()}>
-				Load more notes
-			</button>
-		</div>
-	{/if}
-	{#if hasMore && !isLoading}
-		<div bind:this={loadMoreSentinel} aria-hidden="true"></div>
-	{/if}
 {/if}

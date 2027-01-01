@@ -1,36 +1,40 @@
 <script lang="ts">
-	import type { CategoryRead } from '$lib/types/note';
+	import type { VaultRead, VaultTagCount } from '$lib/types/vault';
 
 	let {
 		searchQuery = '',
-		selectedCategory = '',
-		categories = [],
+		selectedVault = '',
+		selectedTag = '',
+		pinnedOnly = false,
+		vaults = [],
+		tags = [],
 		hasActiveFilters = false,
-		isCategoryBusy = false,
 		isCreatingNote = false,
-		showCategoryTools = false,
-		selectedCategoryId,
+		showTagTools = false,
 		onSearchInput,
-		onCategoryChange,
+		onVaultChange,
+		onTagChange,
+		onPinnedChange,
 		onClearFilters,
-		onToggleCategories,
-		onCreateNote,
-		onDeleteSelectedCategory
+		onToggleTags,
+		onCreateNote
 	}: {
 		searchQuery?: string;
-		selectedCategory?: string;
-		categories?: CategoryRead[];
+		selectedVault?: string;
+		selectedTag?: string;
+		pinnedOnly?: boolean;
+		vaults?: VaultRead[];
+		tags?: VaultTagCount[];
 		hasActiveFilters?: boolean;
-		isCategoryBusy?: boolean;
 		isCreatingNote?: boolean;
-		showCategoryTools?: boolean;
-		selectedCategoryId?: number;
+		showTagTools?: boolean;
 		onSearchInput: (event: Event) => void;
-		onCategoryChange: (event: Event) => void;
+		onVaultChange: (event: Event) => void;
+		onTagChange: (event: Event) => void;
+		onPinnedChange: (event: Event) => void;
 		onClearFilters: () => void;
-		onToggleCategories: () => void;
+		onToggleTags: () => void;
 		onCreateNote: () => void;
-		onDeleteSelectedCategory: () => void;
 	} = $props();
 </script>
 
@@ -48,47 +52,37 @@
 			/>
 		</div>
 		<div class="filter-category">
-			<label class="visually-hidden" for="category-filter">Category</label>
-			<select
-				id="category-filter"
-				value={selectedCategory}
-				onchange={onCategoryChange}
-				class="input wide"
-			>
-				<option value="">All categories</option>
-				{#each categories as category (category.id)}
-					<option value={category.name}>{category.name}</option>
+			<label class="visually-hidden" for="vault-filter">Vault</label>
+			<select id="vault-filter" value={selectedVault} onchange={onVaultChange} class="input wide">
+				<option value="">All vaults</option>
+				{#each vaults as vault (vault.id)}
+					<option value={vault.id}>{vault.name}</option>
 				{/each}
 			</select>
 		</div>
+		<div class="filter-category">
+			<label class="visually-hidden" for="tag-filter">Tag</label>
+			<select id="tag-filter" value={selectedTag} onchange={onTagChange} class="input wide">
+				<option value="">All tags</option>
+				{#each tags as tag (tag.tag)}
+					<option value={tag.tag}>{tag.tag}</option>
+				{/each}
+			</select>
+		</div>
+		<label class="cluster cluster--tight">
+			<input type="checkbox" checked={pinnedOnly} onchange={onPinnedChange} />
+			Pinned
+		</label>
 		<button type="button" onclick={onCreateNote} disabled={isCreatingNote} class="btn btn-primary">
 			New note
 		</button>
-		<button
-			type="button"
-			class="btn-text"
-			aria-expanded={showCategoryTools}
-			onclick={onToggleCategories}
-		>
-			Categories
+		<button type="button" class="btn-text" aria-expanded={showTagTools} onclick={onToggleTags}>
+			Tags
 		</button>
 		{#if hasActiveFilters}
 			<button type="button" onclick={onClearFilters} class="btn-text">Clear</button>
 		{/if}
 	</div>
-
-	{#if showCategoryTools}
-		<div class="cluster">
-			<button
-				type="button"
-				onclick={onDeleteSelectedCategory}
-				disabled={selectedCategoryId === undefined || isCategoryBusy}
-				class="btn-text"
-			>
-				Delete selected
-			</button>
-		</div>
-	{/if}
 
 	{#if hasActiveFilters}
 		<div class="cluster">
@@ -96,8 +90,16 @@
 			{#if searchQuery}
 				<span class="badge badge--primary">Search: "{searchQuery}"</span>
 			{/if}
-			{#if selectedCategory}
-				<span class="badge badge--primary">Category: {selectedCategory}</span>
+			{#if selectedVault}
+				<span class="badge badge--primary"
+					>Vault: {vaults.find((vault) => vault.id === selectedVault)?.name ?? selectedVault}</span
+				>
+			{/if}
+			{#if selectedTag}
+				<span class="badge badge--primary">Tag: {selectedTag}</span>
+			{/if}
+			{#if pinnedOnly}
+				<span class="badge badge--primary">Pinned</span>
 			{/if}
 		</div>
 	{/if}

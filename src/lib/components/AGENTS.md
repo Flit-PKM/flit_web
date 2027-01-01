@@ -7,7 +7,6 @@ Reusable UI. Domain folders: `billing/`, `notes/`, `profile/`. No `<style>` bloc
 ## Invariants
 
 - TipTap editor (`NoteMarkdownEditor.svelte`) must be dynamically imported from the browser only
-- Note list preview HTML goes through `markdownToSafeHtml` (`NoteListCard.svelte`)
 - Prefer `GeneralErrorAlert` over copy-pasted alert SVG markup when touching error UI
 
 ## Prefer / avoid

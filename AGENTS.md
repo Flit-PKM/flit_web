@@ -29,7 +29,7 @@ Client-driven API architecture with centralized API client handling HTTP communi
 
 - **Svelte 5 Runes**: `$state`, `$derived`, `$effect` for reactivity
 - **API Client**: Robust HTTP client with auto token injection, retry logic for safe methods (`GET`/`HEAD`/`OPTIONS`), timeout handling
-- **Stores**: `auth` persists token/user to localStorage; other stores (`theme`, `confirmDialog`, `noteListSync`) are ephemeral
+- **Stores**: `auth` persists token/user to localStorage; other stores (`theme`, `confirmDialog`) are ephemeral
 - **Type-First**: TypeScript interfaces in `types/` aligned with backend specs
 
 ## Naming Conventions
@@ -48,7 +48,7 @@ src/
 │   ├── assets/     # Optional static imports (prefer static/ for favicons)
 │   ├── components/ # billing/, notes/, profile/ — see components/AGENTS.md
 │   ├── constants/  # Shared constants (e.g. notes)
-│   ├── stores/     # auth (persisted), theme, confirmDialog, noteListSync
+│   ├── stores/     # auth (persisted), theme, confirmDialog
 │   ├── types/      # OpenAPI-aligned types — see types/AGENTS.md
 │   └── utils/      # auth, validation, error-handler, billing, debounce — see utils/AGENTS.md
 └── routes/         # Public + (protected)/ — see routes/AGENTS.md
@@ -78,9 +78,8 @@ scripts/            # Build helpers (sitemap) — see scripts/AGENTS.md
 
 - **Never** use `{@html}` with raw user input or API strings.
 - Allowed `{@html}` sinks:
-  - Note list previews via `markdownToSafeHtml()` in [`src/lib/utils/markdown.ts`](src/lib/utils/markdown.ts) (Marked + DOMPurify) — used from [`NoteListCard.svelte`](src/lib/components/notes/NoteListCard.svelte)
-  - JSON-LD via [`JsonLd.svelte`](src/lib/components/JsonLd.svelte) after `escapeJsonLd`
-- ESLint `svelte/no-at-html-tags` allowlists notes list UI; JsonLd uses a local disable with escaping.
+- JSON-LD via [`JsonLd.svelte`](src/lib/components/JsonLd.svelte) after `escapeJsonLd`
+- JsonLd uses a local disable with escaping.
 - All other dynamic text uses `{expression}` bindings (Svelte auto-escapes).
 - `sanitizeInput()` in auth utils does **not** strip HTML; it preserves credentials for forms.
 

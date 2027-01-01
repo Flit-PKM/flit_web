@@ -208,8 +208,7 @@ export function hasFormErrors(errors: FormErrors): boolean {
  * Preserve user input as-is for form state (especially credentials).
  *
  * @security Do not use for HTML output. Svelte `{text}` bindings auto-escape.
- * The only `{@html}` sinks must go through `markdownToSafeHtml` (DOMPurify) or
- * escaped JSON-LD (`escapeJsonLd`).
+ * The only `{@html}` sink is escaped JSON-LD (`escapeJsonLd`).
  */
 export function sanitizeInput(input: string): string {
 	return input;

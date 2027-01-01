@@ -631,7 +631,7 @@
 							/>
 							<div class="radio-card__content">
 								<span class="radio-card__title">Read only</span>
-								<p class="muted">List and read notes, categories, and relationships</p>
+								<p class="muted">List and read notes, tags, and relationships</p>
 							</div>
 						</label>
 						<label

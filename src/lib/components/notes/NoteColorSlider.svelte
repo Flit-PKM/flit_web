@@ -1,34 +1,29 @@
 <script lang="ts">
-	import {
-		normalizeNoteColor,
-		noteColorOklchCss,
-		noteHexToHue,
-		noteHueToHex
-	} from '$lib/utils/note-color';
+	import { DEFAULT_NOTE_HUE, normalizeNoteHue, noteColorOklchCss } from '$lib/utils/note-color';
 
 	let {
-		liveColor = '',
+		liveColor = null as number | null,
 		disabled = false,
 		onColorChange
 	}: {
-		liveColor?: string;
+		liveColor?: number | null;
 		disabled?: boolean;
-		onColorChange: (hex: string) => void;
+		onColorChange: (hue: number | null) => void;
 	} = $props();
 
-	let hue = $derived(noteHexToHue(liveColor));
-	let swatchCss = $derived(noteColorOklchCss(hue));
-	let canClear = $derived(normalizeNoteColor(liveColor) !== '');
+	let hue = $derived(normalizeNoteHue(liveColor) ?? DEFAULT_NOTE_HUE);
+	let swatchCss = $derived(liveColor == null ? 'transparent' : noteColorOklchCss(hue));
+	let canClear = $derived(normalizeNoteHue(liveColor) != null);
 
 	function onHueInput(event: Event) {
 		const value = Number((event.currentTarget as HTMLInputElement).value);
 		if (!Number.isFinite(value)) return;
-		onColorChange(noteHueToHex(value));
+		onColorChange(Math.min(359, Math.max(0, Math.round(value))));
 	}
 
 	function onClear() {
 		if (!canClear || disabled) return;
-		onColorChange('');
+		onColorChange(null);
 	}
 </script>
 
@@ -43,7 +38,7 @@
 			type="range"
 			class="note-color-slider__input"
 			min="0"
-			max="360"
+			max="359"
 			step="1"
 			value={hue}
 			{disabled}

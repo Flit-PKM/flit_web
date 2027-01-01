@@ -15,7 +15,7 @@ export interface ErrorContext {
 	component?: string;
 	operation?: string;
 	userId?: string;
-	noteId?: number;
+	noteId?: string;
 	action?: string;
 	timestamp?: number;
 	[key: string]: unknown;

@@ -35,11 +35,7 @@ export default defineConfig(
 	},
 	// Sanitized {@html} sinks (markdownToSafeHtml / escapeJsonLd)
 	{
-		files: [
-			'**/notes/**/+page.svelte',
-			'src/lib/components/notes/NoteListCard.svelte',
-			'src/lib/components/JsonLd.svelte'
-		],
+		files: ['src/lib/components/JsonLd.svelte'],
 		rules: { 'svelte/no-at-html-tags': 'off' }
 	},
 	// SvelteMap/SvelteSet need $state for assignment updates to trigger reactivity

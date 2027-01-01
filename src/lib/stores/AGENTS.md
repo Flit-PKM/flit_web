@@ -4,10 +4,10 @@
 
 App-wide Svelte stores.
 
-| Store                                             | Persistence                             |
-| ------------------------------------------------- | --------------------------------------- |
-| `auth.ts`                                         | localStorage `auth_token` / `auth_user` |
-| `theme.ts`, `confirmDialog.ts`, `noteListSync.ts` | ephemeral                               |
+| Store                          | Persistence                             |
+| ------------------------------ | --------------------------------------- |
+| `auth.ts`                      | localStorage `auth_token` / `auth_user` |
+| `theme.ts`, `confirmDialog.ts` | ephemeral                               |
 
 ## Invariants
 
