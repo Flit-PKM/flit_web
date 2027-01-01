@@ -85,6 +85,7 @@ export interface VaultSuggestionRead {
 	new_text: string | null;
 	base_sha256: string;
 	created_by: string;
+	created_by_name: string | null;
 }
 
 export interface VaultSuggestionResult {

@@ -11,6 +11,7 @@ const edit = (partial: Partial<VaultSuggestionRead>): VaultSuggestionRead => ({
 	new_text: 'world',
 	base_sha256: 'abc',
 	created_by: 'agent',
+	created_by_name: 'Writer',
 	...partial
 });
 

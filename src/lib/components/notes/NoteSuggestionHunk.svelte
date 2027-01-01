@@ -24,6 +24,7 @@
 	const isInsert = $derived(edit.op === 'insert_after');
 	const isDelete = $derived(edit.op === 'delete');
 	const showAcceptedBody = $derived(showAccepted && !isInsert);
+	const suggestedBy = $derived(edit.created_by_name?.trim() || '');
 </script>
 
 <div class="suggestion-hunk stack stack--tight">
@@ -44,6 +45,9 @@
 			class:suggestion-splice__bar--foot={!isInsert}
 		>
 			<span class="suggestion-splice__label">{label}</span>
+			{#if suggestedBy}
+				<span class="suggestion-splice__meta">Suggested by {suggestedBy}</span>
+			{/if}
 			<button
 				type="button"
 				class="btn suggestion-splice__chip suggestion-splice__chip--reject ml-auto"

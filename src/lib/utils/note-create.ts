@@ -67,9 +67,7 @@ export async function createNoteAndNavigate(params: {
 			DEFAULT_NEW_NOTE_TITLE,
 			existing.map((file) => file.path)
 		);
-		created = appendFromNoteId
-			? await apiClient.appendFile(appendFromNoteId, path, DEFAULT_NEW_NOTE_CONTENT)
-			: await apiClient.createFile(path, DEFAULT_NEW_NOTE_CONTENT, vaultId);
+		created = await apiClient.createFile(path, DEFAULT_NEW_NOTE_CONTENT, vaultId, appendFromNoteId);
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Failed to create note.';
 		return { success: false, error: message };

@@ -652,8 +652,13 @@ export class ApiClient {
 		return response.data.map(normalizeFileListItem);
 	}
 
-	async createFile(path: string, content: string, vaultId?: string): Promise<VaultFileRead> {
-		const endpoint = endpointWithQuery('/v1/files', { path, vault_id: vaultId });
+	async createFile(
+		path: string,
+		content: string,
+		vaultId?: string,
+		follows?: string
+	): Promise<VaultFileRead> {
+		const endpoint = endpointWithQuery('/v1/files', { path, vault_id: vaultId, follows });
 		const response = await this.request<VaultFileRead>(endpoint, {
 			method: 'POST',
 			body: content
@@ -685,15 +690,6 @@ export class ApiClient {
 
 	async deleteFile(fileId: string): Promise<void> {
 		await this.request<void>(`/v1/files/${fileId}`, { method: 'DELETE' });
-	}
-
-	async appendFile(fileId: string, path: string, content = ''): Promise<VaultFileRead> {
-		const endpoint = endpointWithQuery(`/v1/files/${fileId}/append`, { path });
-		const response = await this.request<VaultFileRead>(endpoint, {
-			method: 'POST',
-			body: content
-		});
-		return normalizeFileRead(response.data);
 	}
 
 	async getFileLinks(fileId: string): Promise<VaultLinksRead> {

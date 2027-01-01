@@ -207,6 +207,33 @@ describe('ApiClient', () => {
 		expect((init.headers as Record<string, string>)['Content-Type']).toContain('text/markdown');
 	});
 
+	it('creates a follow-up note with follows on POST /v1/files', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(
+				JSON.stringify({
+					id: '01NEXT',
+					vault_id: '01VAULT',
+					path: 'New note.md',
+					content_sha256: 'abc',
+					rev: 1,
+					byte_size: 4,
+					pinned: false,
+					color: null,
+					updated_at: '2027-01-01T00:00:00Z',
+					tags: [],
+					content: 'Note Content'
+				}),
+				{ status: 201, headers: { 'Content-Type': 'application/json' } }
+			)
+		);
+
+		await client.createFile('New note.md', 'Note Content', undefined, '01FILE');
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/v1/files?');
+		expect(url).toContain('follows=01FILE');
+		expect(url).not.toContain('/append');
+	});
+
 	it('encodes slash tags in tag manager paths', async () => {
 		fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
 		await client.deleteTag('project/flit');
