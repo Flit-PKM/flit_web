@@ -200,7 +200,7 @@
 	{/if}
 </svelte:head>
 
-<form onsubmit={handleSubmit} novalidate>
+<form method="post" onsubmit={handleSubmit} novalidate>
 	{#if googleClientId}
 		<GoogleSignInButton
 			disabled={isSubmitting || $isLoading}

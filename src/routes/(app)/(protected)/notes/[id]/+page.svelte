@@ -3,7 +3,7 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import { get } from 'svelte/store';
 	import { browser } from '$app/environment';
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { beforeNavigate, goto, onNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/stores';
 	import { isAuthenticated } from '$lib/stores/auth';
@@ -506,6 +506,11 @@
 				return;
 			}
 		}
+	});
+
+	// beforeNavigate does not wait for promises; onNavigate does, so the list
+	// reloads only after an unused draft has been deleted.
+	onNavigate(async () => {
 		if (note && !isDirtyAgainstBaseline()) {
 			await cleanupDraftNoteIfUnused(apiClient, note.id, liveTitle, latestBody);
 		}
