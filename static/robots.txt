@@ -8,4 +8,4 @@ Disallow: /verify
 Disallow: /notes
 Disallow: /profile
 
-Sitemap: https://core.flit-pkm.com/sitemap.xml
+Sitemap: https://flit-pkm.com/sitemap.xml

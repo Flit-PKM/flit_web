@@ -265,6 +265,18 @@ describe('ApiClient', () => {
 		expect(init.body).toBe(JSON.stringify({ space_ids: ['01SPACE'] }));
 	});
 
+	it('posts newsletter signups to /subscriptions/', async () => {
+		fetchMock.mockResolvedValue(new Response(null, { status: 201 }));
+		await client.subscribeNewsletter('a@example.com', 'token');
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/subscriptions/');
+		const init = fetchMock.mock.calls[0][1] as RequestInit;
+		expect(init.method).toBe('POST');
+		expect(init.body).toBe(
+			JSON.stringify({ email: 'a@example.com', cf_turnstile_response: 'token' })
+		);
+	});
+
 	it('encodes slash tags in tag manager paths', async () => {
 		fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
 		await client.deleteTag('project/flit');

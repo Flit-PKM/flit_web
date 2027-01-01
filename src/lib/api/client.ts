@@ -106,18 +106,17 @@ function endpointWithQuery(
 const RETRY_SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
- * Server origin (no /api suffix): same origin in production, else VITE_API_BASE_URL or localhost.
+ * Server origin (no /api suffix): VITE_API_BASE_URL, else production core host, else localhost.
  */
 function getServerOrigin(): string {
-	const base =
-		typeof window !== 'undefined' && import.meta.env.PROD
-			? window.location.origin
-			: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-	return base.replace(/\/$/, '');
+	const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+	if (configured) return configured.replace(/\/$/, '');
+	if (import.meta.env.PROD) return 'https://core.flit-pkm.com';
+	return 'http://localhost:8000';
 }
 
 /**
- * Resolve API base URL: same origin in production (browser), else dev env or localhost.
+ * Resolve API base URL. Production defaults to https://core.flit-pkm.com.
  * Backend is mounted at /api, so all requests go to baseUrl + endpoint (e.g. /api/auth/login-json).
  */
 function getApiBaseUrl(): string {
@@ -414,6 +413,14 @@ export class ApiClient {
 	/**
 	 * Request password reset email. POST /password-reset/request. Public.
 	 */
+	/** Newsletter signup. POST /subscriptions/. Public. */
+	async subscribeNewsletter(email: string, cfTurnstileResponse: string | null): Promise<void> {
+		await this.request('/subscriptions/', {
+			method: 'POST',
+			body: { email, cf_turnstile_response: cfTurnstileResponse }
+		});
+	}
+
 	async requestPasswordReset(
 		email: string,
 		cfTurnstileResponse?: string | null

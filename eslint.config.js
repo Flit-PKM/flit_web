@@ -40,7 +40,7 @@ export default defineConfig(
 	},
 	// SvelteMap/SvelteSet need $state for assignment updates to trigger reactivity
 	{
-		files: ['src/routes/(protected)/notes/**/+page.svelte'],
+		files: ['src/routes/(app)/(protected)/notes/**/+page.svelte'],
 		rules: { 'svelte/no-unnecessary-state-wrap': 'off' }
 	},
 	{

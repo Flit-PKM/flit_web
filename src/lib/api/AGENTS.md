@@ -18,6 +18,7 @@ Single HTTP client for Flit Core. All browser → backend traffic goes through `
 - 401 clears token and dispatches `auth:expired` (`skipAuthExpired` on logout revoke)
 - Login sliding renewal is `POST /auth/refresh`; logout revoke is `POST /auth/logout`
 - Confirm paths/schemas against `curl -s http://localhost:8000/openapi.json`
+- Browser calls use `VITE_API_BASE_URL` (production default `https://core.flit-pkm.com`), not the page origin
 
 ## Prefer / avoid
 
