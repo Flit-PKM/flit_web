@@ -24,17 +24,17 @@ import type {
 import type { ConnectRequestCodeResponse, ConnectedApp } from '../types/connect';
 import { normalizeConnectedAppList } from '../types/connect';
 import type {
-	VaultFileListItem,
-	VaultFilePatch,
-	VaultFileRead,
-	VaultImportResult,
-	VaultLinksRead,
-	VaultRead,
-	VaultSearchHit,
-	VaultSuggestionRead,
-	VaultSuggestionResult,
-	VaultTagCount
-} from '../types/vault';
+	SpaceFileListItem,
+	SpaceFilePatch,
+	SpaceFileRead,
+	SpaceImportResult,
+	SpaceLinksRead,
+	SpaceRead,
+	SpaceSearchHit,
+	SpaceSuggestionRead,
+	SpaceSuggestionResult,
+	SpaceTagCount
+} from '../types/space';
 import type {
 	BillingCompleteRequest,
 	BillingCompleteResponse,
@@ -497,6 +497,17 @@ export class ApiClient {
 		await this.request<void>(`${getMcpServerUrl()}/api-keys/${keyId}`, { method: 'DELETE' });
 	}
 
+	/** Replace allowed spaces for an MCP API key. PUT /mcp/api-keys/{id}/spaces. */
+	async updateMcpApiKeySpaces(keyId: number, spaceIds: string[]): Promise<string[]> {
+		const response = await this.request<{ space_ids?: unknown }>(
+			`${getMcpServerUrl()}/api-keys/${keyId}/spaces`,
+			{ method: 'PUT', body: { space_ids: spaceIds } }
+		);
+		return Array.isArray(response.data?.space_ids)
+			? response.data.space_ids.filter((id): id is string => typeof id === 'string')
+			: spaceIds;
+	}
+
 	/**
 	 * List active MCP OAuth sessions for the current user. GET /mcp/connections. Requires Bearer auth.
 	 */
@@ -514,6 +525,17 @@ export class ApiClient {
 		await this.request<void>(`${getMcpServerUrl()}/connections/${connectionId}`, {
 			method: 'DELETE'
 		});
+	}
+
+	/** Replace allowed spaces for an MCP OAuth connection. PUT /mcp/connections/{id}/spaces. */
+	async updateMcpConnectionSpaces(connectionId: number, spaceIds: string[]): Promise<string[]> {
+		const response = await this.request<{ space_ids?: unknown }>(
+			`${getMcpServerUrl()}/connections/${connectionId}/spaces`,
+			{ method: 'PUT', body: { space_ids: spaceIds } }
+		);
+		return Array.isArray(response.data?.space_ids)
+			? response.data.space_ids.filter((id): id is string => typeof id === 'string')
+			: spaceIds;
 	}
 
 	/**
@@ -609,35 +631,35 @@ export class ApiClient {
 		return response.data;
 	}
 
-	async listVaults(): Promise<VaultRead[]> {
-		const response = await this.request<VaultRead[]>('/v1/vaults', { method: 'GET' });
+	async listSpaces(): Promise<SpaceRead[]> {
+		const response = await this.request<SpaceRead[]>('/v1/spaces', { method: 'GET' });
 		return response.data;
 	}
 
-	async createVault(name: string): Promise<VaultRead> {
-		const response = await this.request<VaultRead>('/v1/vaults', {
+	async createSpace(name: string): Promise<SpaceRead> {
+		const response = await this.request<SpaceRead>('/v1/spaces', {
 			method: 'POST',
 			body: { name }
 		});
 		return response.data;
 	}
 
-	async renameVault(vaultId: string, name: string): Promise<VaultRead> {
-		const response = await this.request<VaultRead>(`/v1/vaults/${vaultId}`, {
+	async renameSpace(spaceId: string, name: string): Promise<SpaceRead> {
+		const response = await this.request<SpaceRead>(`/v1/spaces/${spaceId}`, {
 			method: 'PATCH',
 			body: { name }
 		});
 		return response.data;
 	}
 
-	async deleteVault(vaultId: string): Promise<void> {
-		await this.request<void>(`/v1/vaults/${vaultId}`, { method: 'DELETE' });
+	async deleteSpace(spaceId: string): Promise<void> {
+		await this.request<void>(`/v1/spaces/${spaceId}`, { method: 'DELETE' });
 	}
 
-	async importVault(vaultId: string, file: File): Promise<VaultImportResult> {
+	async importSpace(spaceId: string, file: File): Promise<SpaceImportResult> {
 		const formData = new FormData();
 		formData.append('file', file);
-		const response = await this.request<VaultImportResult>(`/v1/vaults/${vaultId}/import`, {
+		const response = await this.request<SpaceImportResult>(`/v1/spaces/${spaceId}/import`, {
 			method: 'POST',
 			body: formData
 		});
@@ -645,43 +667,43 @@ export class ApiClient {
 	}
 
 	async listFiles(
-		params: { vault_id?: string; tag?: string; pinned?: boolean } = {}
-	): Promise<VaultFileListItem[]> {
+		params: { space_id?: string; tag?: string; pinned?: boolean } = {}
+	): Promise<SpaceFileListItem[]> {
 		const endpoint = endpointWithQuery('/v1/files', params);
-		const response = await this.request<VaultFileListItem[]>(endpoint, { method: 'GET' });
+		const response = await this.request<SpaceFileListItem[]>(endpoint, { method: 'GET' });
 		return response.data.map(normalizeFileListItem);
 	}
 
 	async createFile(
 		path: string,
 		content: string,
-		vaultId?: string,
+		spaceId?: string,
 		follows?: string
-	): Promise<VaultFileRead> {
-		const endpoint = endpointWithQuery('/v1/files', { path, vault_id: vaultId, follows });
-		const response = await this.request<VaultFileRead>(endpoint, {
+	): Promise<SpaceFileRead> {
+		const endpoint = endpointWithQuery('/v1/files', { path, space_id: spaceId, follows });
+		const response = await this.request<SpaceFileRead>(endpoint, {
 			method: 'POST',
 			body: content
 		});
 		return normalizeFileRead(response.data);
 	}
 
-	async getFile(fileId: string): Promise<VaultFileRead> {
-		const response = await this.request<VaultFileRead>(`/v1/files/${fileId}`, { method: 'GET' });
+	async getFile(fileId: string): Promise<SpaceFileRead> {
+		const response = await this.request<SpaceFileRead>(`/v1/files/${fileId}`, { method: 'GET' });
 		return normalizeFileRead(response.data);
 	}
 
-	async putFile(fileId: string, content: string, baseSha256?: string): Promise<VaultFileRead> {
+	async putFile(fileId: string, content: string, baseSha256?: string): Promise<SpaceFileRead> {
 		const endpoint = endpointWithQuery(`/v1/files/${fileId}`, { base_sha256: baseSha256 });
-		const response = await this.request<VaultFileRead>(endpoint, {
+		const response = await this.request<SpaceFileRead>(endpoint, {
 			method: 'PUT',
 			body: content
 		});
 		return normalizeFileRead(response.data);
 	}
 
-	async patchFile(fileId: string, body: VaultFilePatch): Promise<VaultFileRead> {
-		const response = await this.request<VaultFileRead>(`/v1/files/${fileId}`, {
+	async patchFile(fileId: string, body: SpaceFilePatch): Promise<SpaceFileRead> {
+		const response = await this.request<SpaceFileRead>(`/v1/files/${fileId}`, {
 			method: 'PATCH',
 			body
 		});
@@ -692,59 +714,59 @@ export class ApiClient {
 		await this.request<void>(`/v1/files/${fileId}`, { method: 'DELETE' });
 	}
 
-	async getFileLinks(fileId: string): Promise<VaultLinksRead> {
-		const response = await this.request<VaultLinksRead>(`/v1/files/${fileId}/links`, {
+	async getFileLinks(fileId: string): Promise<SpaceLinksRead> {
+		const response = await this.request<SpaceLinksRead>(`/v1/files/${fileId}/links`, {
 			method: 'GET'
 		});
 		return response.data;
 	}
 
-	async listSuggestions(fileId: string): Promise<VaultSuggestionRead[]> {
-		const response = await this.request<VaultSuggestionRead[]>(`/v1/files/${fileId}/suggestions`, {
+	async listSuggestions(fileId: string): Promise<SpaceSuggestionRead[]> {
+		const response = await this.request<SpaceSuggestionRead[]>(`/v1/files/${fileId}/suggestions`, {
 			method: 'GET'
 		});
 		return response.data;
 	}
 
-	async searchFiles(q: string, vaultId?: string): Promise<VaultSearchHit[]> {
-		const endpoint = endpointWithQuery('/v1/search', { q, vault_id: vaultId });
-		const response = await this.request<VaultSearchHit[]>(endpoint, { method: 'GET' });
+	async searchFiles(q: string, spaceId?: string): Promise<SpaceSearchHit[]> {
+		const endpoint = endpointWithQuery('/v1/search', { q, space_id: spaceId });
+		const response = await this.request<SpaceSearchHit[]>(endpoint, { method: 'GET' });
 		return response.data;
 	}
 
-	async acceptSuggestion(suggestionId: string): Promise<VaultSuggestionResult> {
-		const response = await this.request<VaultSuggestionResult>(
+	async acceptSuggestion(suggestionId: string): Promise<SpaceSuggestionResult> {
+		const response = await this.request<SpaceSuggestionResult>(
 			`/v1/suggestions/${suggestionId}/accept`,
 			{ method: 'POST' }
 		);
 		return response.data;
 	}
 
-	async rejectSuggestion(suggestionId: string): Promise<VaultSuggestionResult> {
-		const response = await this.request<VaultSuggestionResult>(
+	async rejectSuggestion(suggestionId: string): Promise<SpaceSuggestionResult> {
+		const response = await this.request<SpaceSuggestionResult>(
 			`/v1/suggestions/${suggestionId}/reject`,
 			{ method: 'POST' }
 		);
 		return response.data;
 	}
 
-	async listTags(vaultId?: string): Promise<VaultTagCount[]> {
-		const endpoint = endpointWithQuery('/v1/tags', { vault_id: vaultId });
-		const response = await this.request<VaultTagCount[]>(endpoint, { method: 'GET' });
+	async listTags(spaceId?: string): Promise<SpaceTagCount[]> {
+		const endpoint = endpointWithQuery('/v1/tags', { space_id: spaceId });
+		const response = await this.request<SpaceTagCount[]>(endpoint, { method: 'GET' });
 		return response.data;
 	}
 
-	async renameTag(tag: string, name: string, vaultId?: string): Promise<VaultTagCount> {
-		const endpoint = endpointWithQuery(`/v1/tags/${encodeTagPath(tag)}`, { vault_id: vaultId });
-		const response = await this.request<VaultTagCount>(endpoint, {
+	async renameTag(tag: string, name: string, spaceId?: string): Promise<SpaceTagCount> {
+		const endpoint = endpointWithQuery(`/v1/tags/${encodeTagPath(tag)}`, { space_id: spaceId });
+		const response = await this.request<SpaceTagCount>(endpoint, {
 			method: 'PATCH',
 			body: { name }
 		});
 		return response.data;
 	}
 
-	async deleteTag(tag: string, vaultId?: string): Promise<void> {
-		const endpoint = endpointWithQuery(`/v1/tags/${encodeTagPath(tag)}`, { vault_id: vaultId });
+	async deleteTag(tag: string, spaceId?: string): Promise<void> {
+		const endpoint = endpointWithQuery(`/v1/tags/${encodeTagPath(tag)}`, { space_id: spaceId });
 		await this.request<void>(endpoint, { method: 'DELETE' });
 	}
 }
@@ -756,7 +778,7 @@ function encodeTagPath(tag: string): string {
 		.join('/');
 }
 
-function normalizeFileListItem(item: VaultFileListItem): VaultFileListItem {
+function normalizeFileListItem(item: SpaceFileListItem): SpaceFileListItem {
 	return {
 		...item,
 		pinned: item.pinned === true,
@@ -766,7 +788,7 @@ function normalizeFileListItem(item: VaultFileListItem): VaultFileListItem {
 	};
 }
 
-function normalizeFileRead(item: VaultFileRead): VaultFileRead {
+function normalizeFileRead(item: SpaceFileRead): SpaceFileRead {
 	return { ...normalizeFileListItem(item), content: item.content ?? '' };
 }
 

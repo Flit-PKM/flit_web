@@ -153,7 +153,7 @@ describe('ApiClient', () => {
 				JSON.stringify([
 					{
 						id: '01FILE',
-						vault_id: '01VAULT',
+						space_id: '01SPACE',
 						path: 'Note.md',
 						content_sha256: 'abc',
 						rev: 1,
@@ -182,7 +182,7 @@ describe('ApiClient', () => {
 			new Response(
 				JSON.stringify({
 					id: '01FILE',
-					vault_id: '01VAULT',
+					space_id: '01SPACE',
 					path: 'New note.md',
 					content_sha256: 'abc',
 					rev: 1,
@@ -212,7 +212,7 @@ describe('ApiClient', () => {
 			new Response(
 				JSON.stringify({
 					id: '01NEXT',
-					vault_id: '01VAULT',
+					space_id: '01SPACE',
 					path: 'New note.md',
 					content_sha256: 'abc',
 					rev: 1,
@@ -232,6 +232,37 @@ describe('ApiClient', () => {
 		expect(url).toContain('/v1/files?');
 		expect(url).toContain('follows=01FILE');
 		expect(url).not.toContain('/append');
+	});
+
+	it('lists spaces from /v1/spaces', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(
+				JSON.stringify([{ id: '01SPACE', name: 'Notes', last_seq: 0, created_at: '' }]),
+				{
+					status: 200,
+					headers: { 'Content-Type': 'application/json' }
+				}
+			)
+		);
+		const spaces = await client.listSpaces();
+		expect(spaces[0]?.name).toBe('Notes');
+		expect(fetchMock.mock.calls[0][0] as string).toContain('/v1/spaces');
+	});
+
+	it('replaces MCP API key spaces with PUT', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(JSON.stringify({ space_ids: ['01SPACE'] }), {
+				status: 200,
+				headers: { 'Content-Type': 'application/json' }
+			})
+		);
+		const saved = await client.updateMcpApiKeySpaces(7, ['01SPACE']);
+		expect(saved).toEqual(['01SPACE']);
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/mcp/api-keys/7/spaces');
+		const init = fetchMock.mock.calls[0][1] as RequestInit;
+		expect(init.method).toBe('PUT');
+		expect(init.body).toBe(JSON.stringify({ space_ids: ['01SPACE'] }));
 	});
 
 	it('encodes slash tags in tag manager paths', async () => {

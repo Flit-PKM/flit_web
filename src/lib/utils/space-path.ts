@@ -1,4 +1,4 @@
-/** Title is the filename stem; paths are vault-relative POSIX `.md` files. */
+/** Title is the filename stem; paths are space-relative POSIX `.md` files. */
 
 export function stemOf(path: string): string {
 	const name = path.split('/').pop() ?? path;

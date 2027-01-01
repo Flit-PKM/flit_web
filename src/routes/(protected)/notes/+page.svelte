@@ -13,9 +13,9 @@
 	import { debounceTrailing } from '$lib/utils/debounce';
 	import { confirmAction } from '$lib/stores/confirmDialog';
 	import { createNoteAndNavigate } from '$lib/utils/note-create';
-	import { stemOf } from '$lib/utils/vault-path';
+	import { stemOf } from '$lib/utils/space-path';
 	import SeoHead from '$lib/components/SeoHead.svelte';
-	import type { VaultFileListItem, VaultRead, VaultTagCount } from '$lib/types/vault';
+	import type { SpaceFileListItem, SpaceRead, SpaceTagCount } from '$lib/types/space';
 
 	const notesListPath = resolve('/notes');
 
@@ -24,14 +24,14 @@
 	}
 
 	let isLoading = $state(true);
-	let notes = $state<VaultFileListItem[]>([]);
-	let vaults = $state<VaultRead[]>([]);
-	let tags = $state<VaultTagCount[]>([]);
+	let notes = $state<SpaceFileListItem[]>([]);
+	let spaces = $state<SpaceRead[]>([]);
+	let tags = $state<SpaceTagCount[]>([]);
 	let error = $state('');
 	let loadGeneration = 0;
 
 	let searchQuery = $state('');
-	let selectedVault = $state('');
+	let selectedSpace = $state('');
 	let selectedTag = $state('');
 	let pinnedOnly = $state(false);
 	const reloadNotesDebounced = debounceTrailing(() => loadNotes(), 400);
@@ -42,7 +42,7 @@
 
 	let isCreatingNote = $state(false);
 	let failedCreateNoteId = $state<string | null>(null);
-	let isAppendingNoteId = $state<string | null>(null);
+	let isFollowUpNoteId = $state<string | null>(null);
 	let isPinningNoteId = $state<string | null>(null);
 	let activeOptionsNoteId = $state<string | null>(null);
 	let notesRouteActive = $state(false);
@@ -50,14 +50,14 @@
 	let pinnedNotes = $derived(notes.filter((n) => n.pinned));
 	let unpinnedNotes = $derived(notes.filter((n) => !n.pinned));
 	let hasActiveFilters = $derived(
-		searchQuery !== '' || selectedVault !== '' || selectedTag !== '' || pinnedOnly
+		searchQuery !== '' || selectedSpace !== '' || selectedTag !== '' || pinnedOnly
 	);
 
 	async function loadMeta() {
 		if (!$isAuthenticated) return;
 		try {
-			vaults = await apiClient.listVaults();
-			tags = await apiClient.listTags(selectedVault || undefined);
+			spaces = await apiClient.listSpaces();
+			tags = await apiClient.listTags(selectedSpace || undefined);
 		} catch (err) {
 			captureApiError(err, { component: 'NotesList', operation: 'loadMeta' });
 		}
@@ -70,13 +70,13 @@
 		error = '';
 		try {
 			const listed = await apiClient.listFiles({
-				vault_id: selectedVault || undefined,
+				space_id: selectedSpace || undefined,
 				tag: selectedTag || undefined,
 				pinned: pinnedOnly ? true : undefined
 			});
 			let next = listed;
 			if (searchQuery.trim()) {
-				const hits = await apiClient.searchFiles(searchQuery.trim(), selectedVault || undefined);
+				const hits = await apiClient.searchFiles(searchQuery.trim(), selectedSpace || undefined);
 				const ids = new Set(hits.map((hit) => hit.file_id));
 				next = listed.filter((note) => ids.has(note.id));
 			}
@@ -95,8 +95,8 @@
 		reloadNotesDebounced.schedule();
 	}
 
-	function handleVaultChange(event: Event) {
-		selectedVault = (event.target as HTMLSelectElement).value;
+	function handleSpaceChange(event: Event) {
+		selectedSpace = (event.target as HTMLSelectElement).value;
 		void loadMeta();
 		void loadNotes();
 	}
@@ -113,7 +113,7 @@
 
 	function clearFilters() {
 		searchQuery = '';
-		selectedVault = '';
+		selectedSpace = '';
 		selectedTag = '';
 		pinnedOnly = false;
 		void loadMeta();
@@ -129,7 +129,7 @@
 			apiClient,
 			goto,
 			resolve,
-			vaultId: selectedVault || undefined
+			spaceId: selectedSpace || undefined
 		});
 		if (!result.success) {
 			error = captureApiError(new Error(result.error), {
@@ -141,26 +141,26 @@
 		isCreatingNote = false;
 	}
 
-	async function appendNote(oldNoteId: string) {
-		if (!$isAuthenticated || isAppendingNoteId != null) return;
-		isAppendingNoteId = oldNoteId;
+	async function followUpNote(oldNoteId: string) {
+		if (!$isAuthenticated || isFollowUpNoteId != null) return;
+		isFollowUpNoteId = oldNoteId;
 		error = '';
 		failedCreateNoteId = null;
 		const result = await createNoteAndNavigate({
 			apiClient,
 			goto,
 			resolve,
-			appendFromNoteId: oldNoteId
+			followFromNoteId: oldNoteId
 		});
 		if (!result.success) {
 			error = captureApiError(new Error(result.error), {
 				component: 'NotesList',
-				operation: 'appendNote',
+				operation: 'followUpNote',
 				sourceNoteId: oldNoteId
 			});
 			if (result.createdNoteId != null) failedCreateNoteId = result.createdNoteId;
 		}
-		isAppendingNoteId = null;
+		isFollowUpNoteId = null;
 	}
 
 	async function deleteFailedDraftNote() {
@@ -199,7 +199,7 @@
 		activeOptionsNoteId = null;
 	}
 
-	async function togglePin(noteItem: VaultFileListItem) {
+	async function togglePin(noteItem: SpaceFileListItem) {
 		if (!$isAuthenticated || isPinningNoteId != null) return;
 		isPinningNoteId = noteItem.id;
 		error = '';
@@ -224,7 +224,7 @@
 		isTagBusy = true;
 		tagError = '';
 		try {
-			await apiClient.renameTag(tag, next, selectedVault || undefined);
+			await apiClient.renameTag(tag, next, selectedSpace || undefined);
 			if (selectedTag === tag) selectedTag = next;
 			await loadMeta();
 			await loadNotes();
@@ -240,7 +240,7 @@
 		isTagBusy = true;
 		tagError = '';
 		try {
-			await apiClient.deleteTag(tag, selectedVault || undefined);
+			await apiClient.deleteTag(tag, selectedSpace || undefined);
 			if (selectedTag === tag) selectedTag = '';
 			await loadMeta();
 			await loadNotes();
@@ -285,16 +285,16 @@
 
 <NotesSearchFilters
 	{searchQuery}
-	{selectedVault}
+	{selectedSpace}
 	{selectedTag}
 	{pinnedOnly}
-	{vaults}
+	{spaces}
 	{tags}
 	{hasActiveFilters}
 	{isCreatingNote}
 	{showTagTools}
 	onSearchInput={handleSearchInput}
-	onVaultChange={handleVaultChange}
+	onSpaceChange={handleSpaceChange}
 	onTagChange={handleTagChange}
 	onPinnedChange={handlePinnedChange}
 	onClearFilters={clearFilters}
@@ -350,15 +350,15 @@
 						{note}
 						isOptionsOpen={activeOptionsNoteId === note.id}
 						isPinning={isPinningNoteId != null}
-						isAppending={isAppendingNoteId === note.id}
+						isFollowUp={isFollowUpNoteId === note.id}
 						onToggleOptions={(e) => {
 							e.preventDefault();
 							e.stopPropagation();
 							toggleNoteOptions(note.id);
 						}}
 						onTogglePin={() => void togglePin(note)}
-						onAppend={() => {
-							appendNote(note.id);
+						onFollowUp={() => {
+							followUpNote(note.id);
 							closeNoteOptions();
 						}}
 						onDelete={() => {
@@ -376,15 +376,15 @@
 			{note}
 			isOptionsOpen={activeOptionsNoteId === note.id}
 			isPinning={isPinningNoteId != null}
-			isAppending={isAppendingNoteId === note.id}
+			isFollowUp={isFollowUpNoteId === note.id}
 			onToggleOptions={(e) => {
 				e.preventDefault();
 				e.stopPropagation();
 				toggleNoteOptions(note.id);
 			}}
 			onTogglePin={() => void togglePin(note)}
-			onAppend={() => {
-				appendNote(note.id);
+			onFollowUp={() => {
+				followUpNote(note.id);
 				closeNoteOptions();
 			}}
 			onDelete={() => {

@@ -1,29 +1,29 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { VaultFileListItem } from '$lib/types/vault';
+	import type { SpaceFileListItem } from '$lib/types/space';
 	import { noteColorOklchCss, normalizeNoteHue } from '$lib/utils/note-color';
 	import { formatNoteDate } from '$lib/utils/note-detail';
-	import { stemOf } from '$lib/utils/vault-path';
+	import { stemOf } from '$lib/utils/space-path';
 	import NoteOptionsMenu from './NoteOptionsMenu.svelte';
 
 	let {
 		note,
 		isOptionsOpen = false,
 		isPinning = false,
-		isAppending = false,
+		isFollowUp = false,
 		onToggleOptions,
 		onTogglePin,
-		onAppend,
+		onFollowUp,
 		onDelete,
 		onCloseOptions
 	}: {
-		note: VaultFileListItem;
+		note: SpaceFileListItem;
 		isOptionsOpen?: boolean;
 		isPinning?: boolean;
-		isAppending?: boolean;
+		isFollowUp?: boolean;
 		onToggleOptions: (event: MouseEvent) => void;
 		onTogglePin: () => void;
-		onAppend: () => void;
+		onFollowUp: () => void;
 		onDelete: () => void;
 		onCloseOptions: () => void;
 	} = $props();
@@ -72,9 +72,9 @@
 			{title}
 			isOpen={isOptionsOpen}
 			{isPinning}
-			{isAppending}
+			{isFollowUp}
 			{onTogglePin}
-			{onAppend}
+			{onFollowUp}
 			{onDelete}
 			onClose={onCloseOptions}
 		/>

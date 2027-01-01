@@ -1,6 +1,6 @@
 # Flit Web
 
-SvelteKit client for the Flit Core FastAPI backend: notes, vaults, tags, billing, profile, and connected apps.
+SvelteKit client for the Flit Core FastAPI backend: notes, spaces, tags, billing, profile, and connected apps.
 
 Stack: SvelteKit 2 + TypeScript 5 + vanilla CSS (`src/css/`). Production build uses `@sveltejs/adapter-static` (SPA fallback `200.html`).
 

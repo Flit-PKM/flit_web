@@ -1,7 +1,7 @@
 <script lang="ts">
 	import NoteSuggestionHunk from './NoteSuggestionHunk.svelte';
 	import { buildBodyEditorRows, type BodyEditorRow } from '$lib/utils/note-suggestions';
-	import type { VaultSuggestionRead } from '$lib/types/vault';
+	import type { SpaceSuggestionRead } from '$lib/types/space';
 
 	let {
 		noteId,
@@ -16,11 +16,11 @@
 		noteId: string;
 		contentSeedKey: number;
 		body: string;
-		edits: VaultSuggestionRead[];
+		edits: SpaceSuggestionRead[];
 		lineOffset?: number;
 		reviewBusyId?: string | null;
-		onAccept: (edit: VaultSuggestionRead) => void;
-		onReject: (edit: VaultSuggestionRead) => void;
+		onAccept: (edit: SpaceSuggestionRead) => void;
+		onReject: (edit: SpaceSuggestionRead) => void;
 	} = $props();
 
 	const rows = $derived(buildBodyEditorRows(body, edits, lineOffset));

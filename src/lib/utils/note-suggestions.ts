@@ -1,4 +1,4 @@
-import type { VaultSuggestionRead } from '$lib/types/vault';
+import type { SpaceSuggestionRead } from '$lib/types/space';
 
 /** Match Flit Core `split_lines` (empty content → no lines). */
 export function splitNoteLines(content: string): string[] {
@@ -30,23 +30,23 @@ export type BodyEditorRow =
 			lineIndex: number;
 			accepted: string;
 			proposed: string;
-			edit: VaultSuggestionRead;
+			edit: SpaceSuggestionRead;
 	  }
 	| {
 			kind: 'hunk_insert';
 			afterLine: number;
 			proposed: string;
-			edit: VaultSuggestionRead;
+			edit: SpaceSuggestionRead;
 	  };
 
 export function buildBodyEditorRows(
 	body: string,
-	edits: VaultSuggestionRead[],
+	edits: SpaceSuggestionRead[],
 	lineOffset: number
 ): BodyEditorRow[] {
 	const lines = splitNoteLines(body);
-	const lineByAnchor = new Map<number, VaultSuggestionRead>();
-	const insertAfter = new Map<number, VaultSuggestionRead[]>();
+	const lineByAnchor = new Map<number, SpaceSuggestionRead>();
+	const insertAfter = new Map<number, SpaceSuggestionRead[]>();
 
 	for (const edit of edits) {
 		const local = edit.line - lineOffset;
@@ -99,7 +99,7 @@ export function buildBodyEditorRows(
 	return rows;
 }
 
-export function hunkLabel(edit: VaultSuggestionRead): string {
+export function hunkLabel(edit: SpaceSuggestionRead): string {
 	if (edit.op === 'insert_after') {
 		return edit.line === -1 ? 'New opening line' : `New line after line ${edit.line + 1}`;
 	}

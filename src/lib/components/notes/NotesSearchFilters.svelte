@@ -1,18 +1,18 @@
 <script lang="ts">
-	import type { VaultRead, VaultTagCount } from '$lib/types/vault';
+	import type { SpaceRead, SpaceTagCount } from '$lib/types/space';
 
 	let {
 		searchQuery = '',
-		selectedVault = '',
+		selectedSpace = '',
 		selectedTag = '',
 		pinnedOnly = false,
-		vaults = [],
+		spaces = [],
 		tags = [],
 		hasActiveFilters = false,
 		isCreatingNote = false,
 		showTagTools = false,
 		onSearchInput,
-		onVaultChange,
+		onSpaceChange,
 		onTagChange,
 		onPinnedChange,
 		onClearFilters,
@@ -20,16 +20,16 @@
 		onCreateNote
 	}: {
 		searchQuery?: string;
-		selectedVault?: string;
+		selectedSpace?: string;
 		selectedTag?: string;
 		pinnedOnly?: boolean;
-		vaults?: VaultRead[];
-		tags?: VaultTagCount[];
+		spaces?: SpaceRead[];
+		tags?: SpaceTagCount[];
 		hasActiveFilters?: boolean;
 		isCreatingNote?: boolean;
 		showTagTools?: boolean;
 		onSearchInput: (event: Event) => void;
-		onVaultChange: (event: Event) => void;
+		onSpaceChange: (event: Event) => void;
 		onTagChange: (event: Event) => void;
 		onPinnedChange: (event: Event) => void;
 		onClearFilters: () => void;
@@ -52,11 +52,11 @@
 			/>
 		</div>
 		<div class="filter-category">
-			<label class="visually-hidden" for="vault-filter">Vault</label>
-			<select id="vault-filter" value={selectedVault} onchange={onVaultChange} class="input wide">
-				<option value="">All vaults</option>
-				{#each vaults as vault (vault.id)}
-					<option value={vault.id}>{vault.name}</option>
+			<label class="visually-hidden" for="space-filter">Space</label>
+			<select id="space-filter" value={selectedSpace} onchange={onSpaceChange} class="input wide">
+				<option value="">All spaces</option>
+				{#each spaces as space (space.id)}
+					<option value={space.id}>{space.name}</option>
 				{/each}
 			</select>
 		</div>
@@ -90,9 +90,9 @@
 			{#if searchQuery}
 				<span class="badge badge--primary">Search: "{searchQuery}"</span>
 			{/if}
-			{#if selectedVault}
+			{#if selectedSpace}
 				<span class="badge badge--primary"
-					>Vault: {vaults.find((vault) => vault.id === selectedVault)?.name ?? selectedVault}</span
+					>Space: {spaces.find((space) => space.id === selectedSpace)?.name ?? selectedSpace}</span
 				>
 			{/if}
 			{#if selectedTag}

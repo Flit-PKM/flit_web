@@ -62,7 +62,7 @@
 		<h2>What you get</h2>
 		<ul class="card__meta">
 			<li><span>Notes, tags, and links</span></li>
-			<li><span>Markdown vault import</span></li>
+			<li><span>Markdown space import</span></li>
 			<li><span>Sync and backup on Flit Core</span></li>
 			<li><span>MCP access and connected apps</span></li>
 			<li><span>Encryption in transit and at rest</span></li>

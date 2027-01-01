@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { hunkLabel } from '$lib/utils/note-suggestions';
-	import type { VaultSuggestionRead } from '$lib/types/vault';
+	import type { SpaceSuggestionRead } from '$lib/types/space';
 
 	let {
 		edit,
@@ -11,7 +11,7 @@
 		onAccept,
 		onReject
 	}: {
-		edit: VaultSuggestionRead;
+		edit: SpaceSuggestionRead;
 		acceptedText?: string;
 		proposedText?: string;
 		showAccepted?: boolean;

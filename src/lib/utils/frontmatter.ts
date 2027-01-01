@@ -1,6 +1,6 @@
 /** Split and patch note Markdown without re-dumping unrelated YAML. */
 
-import { RELATIONSHIP_TYPES, type RelationshipType } from '$lib/types/vault';
+import { RELATIONSHIP_TYPES, type RelationshipType } from '$lib/types/space';
 
 const KEY_LINE = /^([A-Za-z0-9_/-]+)\s*:(.*)$/;
 const BLOCK_ITEM = /^(\s*)-\s+(.*)$/;

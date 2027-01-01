@@ -1,24 +1,24 @@
 <script lang="ts">
-	import type { VaultFileListItem } from '$lib/types/vault';
+	import type { SpaceFileListItem } from '$lib/types/space';
 
 	let {
 		note,
 		title,
 		isOpen = false,
 		isPinning = false,
-		isAppending = false,
+		isFollowUp = false,
 		onTogglePin,
-		onAppend,
+		onFollowUp,
 		onDelete,
 		onClose
 	}: {
-		note: VaultFileListItem;
+		note: SpaceFileListItem;
 		title: string;
 		isOpen?: boolean;
 		isPinning?: boolean;
-		isAppending?: boolean;
+		isFollowUp?: boolean;
 		onTogglePin: () => void;
-		onAppend: () => void;
+		onFollowUp: () => void;
 		onDelete: () => void;
 		onClose: () => void;
 	} = $props();
@@ -73,14 +73,14 @@
 			class="note-list__menu-item"
 			role="menuitem"
 			tabindex={menuIndex === 1 ? 0 : -1}
-			disabled={isAppending}
+			disabled={isFollowUp}
 			onclick={(e) => {
 				e.preventDefault();
 				e.stopPropagation();
-				onAppend();
+				onFollowUp();
 			}}
 		>
-			Append
+			Follow-up
 		</button>
 		<button
 			type="button"

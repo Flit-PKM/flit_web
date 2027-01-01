@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bodyLineOffset, buildBodyEditorRows, splitNoteLines } from './note-suggestions';
-import type { VaultSuggestionRead } from '$lib/types/vault';
+import type { SpaceSuggestionRead } from '$lib/types/space';
 
-const edit = (partial: Partial<VaultSuggestionRead>): VaultSuggestionRead => ({
+const edit = (partial: Partial<SpaceSuggestionRead>): SpaceSuggestionRead => ({
 	id: 's1',
 	file_id: 'f1',
 	op: 'replace',

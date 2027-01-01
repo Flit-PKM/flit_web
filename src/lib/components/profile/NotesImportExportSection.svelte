@@ -3,141 +3,141 @@
 	import { apiClient } from '$lib/api/client';
 	import { confirmAction } from '$lib/stores/confirmDialog';
 	import { captureApiError } from '$lib/utils/error-handler';
-	import type { VaultRead } from '$lib/types/vault';
+	import type { SpaceRead } from '$lib/types/space';
 
-	let vaults = $state<VaultRead[]>([]);
-	let selectedVault = $state('');
-	let vaultImportFile = $state<File | null>(null);
-	let vaultImportLoading = $state(false);
-	let vaultImportError = $state('');
-	let vaultImportSuccess = $state('');
-	let vaultImportDragging = $state(false);
-	let vaultImportInputEl = $state<HTMLInputElement | null>(null);
+	let spaces = $state<SpaceRead[]>([]);
+	let selectedSpace = $state('');
+	let spaceImportFile = $state<File | null>(null);
+	let spaceImportLoading = $state(false);
+	let spaceImportError = $state('');
+	let spaceImportSuccess = $state('');
+	let spaceImportDragging = $state(false);
+	let spaceImportInputEl = $state<HTMLInputElement | null>(null);
 
 	onMount(() => {
 		void apiClient
-			.listVaults()
+			.listSpaces()
 			.then((rows) => {
-				vaults = rows;
-				selectedVault = rows[0]?.id ?? '';
+				spaces = rows;
+				selectedSpace = rows[0]?.id ?? '';
 			})
 			.catch((err) => {
-				vaultImportError = captureApiError(err, { component: 'Profile', operation: 'listVaults' });
+				spaceImportError = captureApiError(err, { component: 'Profile', operation: 'listSpaces' });
 			});
 	});
 
-	function setVaultImportFile(file: File | null) {
+	function setSpaceImportFile(file: File | null) {
 		if (file && !file.name.toLowerCase().endsWith('.zip')) {
-			vaultImportError = 'Please choose a .zip backup.';
-			vaultImportFile = null;
-			vaultImportSuccess = '';
+			spaceImportError = 'Please choose a .zip backup.';
+			spaceImportFile = null;
+			spaceImportSuccess = '';
 			return;
 		}
-		vaultImportFile = file;
-		vaultImportError = '';
-		vaultImportSuccess = '';
+		spaceImportFile = file;
+		spaceImportError = '';
+		spaceImportSuccess = '';
 	}
 
-	async function handleImportMarkdownVault() {
-		if (!vaultImportFile) return;
+	async function handleImportMarkdownSpace() {
+		if (!spaceImportFile) return;
 		if (
 			!(await confirmAction(
-				'Import this ZIP? Notes from the archive will be added to the selected vault.'
+				'Import this ZIP? Notes from the archive will be added to the selected space.'
 			))
 		) {
 			return;
 		}
-		vaultImportError = '';
-		vaultImportSuccess = '';
-		vaultImportLoading = true;
+		spaceImportError = '';
+		spaceImportSuccess = '';
+		spaceImportLoading = true;
 		try {
-			let vaultId = selectedVault;
-			if (!vaultId) {
-				const created = await apiClient.createVault('Notes');
-				vaultId = created.id;
-				vaults = [...vaults, created];
-				selectedVault = vaultId;
+			let spaceId = selectedSpace;
+			if (!spaceId) {
+				const created = await apiClient.createSpace('Notes');
+				spaceId = created.id;
+				spaces = [...spaces, created];
+				selectedSpace = spaceId;
 			}
-			const result = await apiClient.importVault(vaultId, vaultImportFile);
-			vaultImportSuccess = `Import complete: ${result.imported} note${result.imported === 1 ? '' : 's'}.`;
-			setVaultImportFile(null);
-			if (vaultImportInputEl) vaultImportInputEl.value = '';
+			const result = await apiClient.importSpace(spaceId, spaceImportFile);
+			spaceImportSuccess = `Import complete: ${result.imported} note${result.imported === 1 ? '' : 's'}.`;
+			setSpaceImportFile(null);
+			if (spaceImportInputEl) spaceImportInputEl.value = '';
 		} catch (err) {
-			vaultImportError = captureApiError(err, {
+			spaceImportError = captureApiError(err, {
 				component: 'Profile',
-				operation: 'importVault'
+				operation: 'importSpace'
 			});
 		} finally {
-			vaultImportLoading = false;
+			spaceImportLoading = false;
 		}
 	}
 </script>
 
 <div class="card">
 	<h2>Import</h2>
-	<p class="card__meta">Import an old Flit export ZIP into a vault.</p>
+	<p class="card__meta">Import an old Flit export ZIP into a space.</p>
 
-	{#if vaultImportError}
-		<p class="form-group__error" role="alert">{vaultImportError}</p>
+	{#if spaceImportError}
+		<p class="form-group__error" role="alert">{spaceImportError}</p>
 	{/if}
-	{#if vaultImportSuccess}
-		<p class="card__meta" role="status">{vaultImportSuccess}</p>
+	{#if spaceImportSuccess}
+		<p class="card__meta" role="status">{spaceImportSuccess}</p>
 	{/if}
 
-	{#if vaults.length > 0}
-		<label class="card__label" for="import-vault">Vault</label>
+	{#if spaces.length > 0}
+		<label class="card__label" for="import-space">Space</label>
 		<select
-			id="import-vault"
+			id="import-space"
 			class="input"
-			bind:value={selectedVault}
-			disabled={vaultImportLoading}
+			bind:value={selectedSpace}
+			disabled={spaceImportLoading}
 		>
-			{#each vaults as vault (vault.id)}
-				<option value={vault.id}>{vault.name}</option>
+			{#each spaces as space (space.id)}
+				<option value={space.id}>{space.name}</option>
 			{/each}
 		</select>
 	{/if}
 
 	<input
-		bind:this={vaultImportInputEl}
-		id="vault-import-file"
+		bind:this={spaceImportInputEl}
+		id="space-import-file"
 		type="file"
 		accept=".zip,application/zip"
-		disabled={vaultImportLoading}
-		onchange={(event) => setVaultImportFile(event.currentTarget.files?.[0] ?? null)}
+		disabled={spaceImportLoading}
+		onchange={(event) => setSpaceImportFile(event.currentTarget.files?.[0] ?? null)}
 		class="visually-hidden"
 		tabindex="-1"
 	/>
 
 	<div
 		class="surface surface--dashed surface--dropzone stack stack--tight stack--center"
-		class:surface--dashed-active={vaultImportDragging}
-		class:surface--dashed-solid={!!vaultImportFile}
+		class:surface--dashed-active={spaceImportDragging}
+		class:surface--dashed-solid={!!spaceImportFile}
 		role="button"
-		tabindex={vaultImportLoading ? -1 : 0}
-		aria-disabled={vaultImportLoading}
+		tabindex={spaceImportLoading ? -1 : 0}
+		aria-disabled={spaceImportLoading}
 		aria-label="Drop a ZIP file here, or press Enter to browse"
-		onclick={() => vaultImportInputEl?.click()}
-		onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && vaultImportInputEl?.click()}
+		onclick={() => spaceImportInputEl?.click()}
+		onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && spaceImportInputEl?.click()}
 		ondrop={(event) => {
 			event.preventDefault();
-			vaultImportDragging = false;
+			spaceImportDragging = false;
 			const file = event.dataTransfer?.files?.[0];
-			if (file) setVaultImportFile(file);
+			if (file) setSpaceImportFile(file);
 		}}
 		ondragover={(event) => {
 			event.preventDefault();
-			vaultImportDragging = true;
+			spaceImportDragging = true;
 		}}
 		ondragleave={(event) => {
 			event.preventDefault();
-			vaultImportDragging = false;
+			spaceImportDragging = false;
 		}}
 	>
-		{#if vaultImportFile}
-			<p class="card__label">{vaultImportFile.name}</p>
+		{#if spaceImportFile}
+			<p class="card__label">{spaceImportFile.name}</p>
 		{:else}
-			<p class="card__label">{vaultImportDragging ? 'Drop to import' : 'Drag & drop a ZIP here'}</p>
+			<p class="card__label">{spaceImportDragging ? 'Drop to import' : 'Drag & drop a ZIP here'}</p>
 			<p class="card__meta">or <span class="text-link">browse for a file</span></p>
 		{/if}
 	</div>
@@ -145,9 +145,9 @@
 	<button
 		type="button"
 		class="btn btn-primary"
-		disabled={vaultImportLoading || !vaultImportFile}
-		onclick={handleImportMarkdownVault}
+		disabled={spaceImportLoading || !spaceImportFile}
+		onclick={handleImportMarkdownSpace}
 	>
-		{vaultImportLoading ? 'Importing…' : 'Import notes'}
+		{spaceImportLoading ? 'Importing…' : 'Import notes'}
 	</button>
 </div>

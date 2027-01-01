@@ -10,6 +10,7 @@ export interface McpApiKey {
 	name: string;
 	key_prefix: string;
 	scopes: string;
+	space_ids: string[];
 	readonly created_at: string;
 	last_used_at: string | null;
 }
@@ -36,6 +37,7 @@ export function normalizeMcpApiKey(raw: McpApiKeyRaw, index: number): McpApiKey 
 		name: typeof raw.name === 'string' ? raw.name : `API key ${index + 1}`,
 		key_prefix: typeof raw.key_prefix === 'string' ? raw.key_prefix : '',
 		scopes,
+		space_ids: normalizeSpaceIds(raw.space_ids),
 		created_at: typeof raw.created_at === 'string' ? raw.created_at : new Date().toISOString(),
 		last_used_at: raw.last_used_at ?? null
 	};
@@ -64,6 +66,7 @@ export interface McpApiKeyCreated {
 	name: string;
 	key_prefix: string;
 	scopes: string;
+	space_ids: string[];
 	/** Plaintext key; shown only once on create. */
 	api_key: string;
 	readonly created_at: string;
@@ -74,6 +77,7 @@ export interface McpConnection {
 	client_id: string | null;
 	client_name: string | null;
 	scopes: string;
+	space_ids: string[];
 	readonly created_at: string;
 	readonly expires_at: string;
 }
@@ -93,9 +97,15 @@ export function normalizeMcpConnection(raw: McpConnectionRaw): McpConnection | n
 		client_id: typeof raw.client_id === 'string' ? raw.client_id : null,
 		client_name: typeof raw.client_name === 'string' ? raw.client_name : null,
 		scopes: typeof raw.scopes === 'string' ? raw.scopes : 'read',
+		space_ids: normalizeSpaceIds(raw.space_ids),
 		created_at: typeof raw.created_at === 'string' ? raw.created_at : new Date().toISOString(),
 		expires_at: typeof raw.expires_at === 'string' ? raw.expires_at : new Date().toISOString()
 	};
+}
+
+function normalizeSpaceIds(value: unknown): string[] {
+	if (!Array.isArray(value)) return [];
+	return value.filter((id): id is string => typeof id === 'string' && id.length > 0);
 }
 
 export function normalizeMcpConnectionList(payload: unknown): McpConnection[] {

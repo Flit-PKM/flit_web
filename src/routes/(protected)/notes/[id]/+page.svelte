@@ -43,18 +43,18 @@
 		splitNote,
 		wikiTarget
 	} from '$lib/utils/frontmatter';
-	import { folderOf, pathForTitle, stemOf, wikiLinkTarget } from '$lib/utils/vault-path';
+	import { folderOf, pathForTitle, stemOf, wikiLinkTarget } from '$lib/utils/space-path';
 	import { noteColorOklchCss, normalizeNoteHue } from '$lib/utils/note-color';
 	import {
 		RELATIONSHIP_TYPES,
 		type RelationshipType,
-		type VaultFileListItem,
-		type VaultFileRead,
-		type VaultLinksRead,
-		type VaultSearchHit,
-		type VaultSuggestionRead,
-		type VaultTagCount
-	} from '$lib/types/vault';
+		type SpaceFileListItem,
+		type SpaceFileRead,
+		type SpaceLinksRead,
+		type SpaceSearchHit,
+		type SpaceSuggestionRead,
+		type SpaceTagCount
+	} from '$lib/types/space';
 	import type { Component } from 'svelte';
 
 	type NoteMarkdownEditorProps = {
@@ -75,13 +75,13 @@
 	const EDITS_POLL_MS = 60_000;
 
 	let isLoading = $state(true);
-	let note = $state<VaultFileRead | null>(null);
+	let note = $state<SpaceFileRead | null>(null);
 	let error = $state('');
-	let catalog = $state<VaultFileListItem[]>([]);
-	let tagCatalog = $state<VaultTagCount[]>([]);
-	let links = $state<VaultLinksRead | null>(null);
+	let catalog = $state<SpaceFileListItem[]>([]);
+	let tagCatalog = $state<SpaceTagCount[]>([]);
+	let links = $state<SpaceLinksRead | null>(null);
 
-	let isAppending = $state(false);
+	let isFollowUp = $state(false);
 	let liveTitle = $state('');
 	let latestBody = $state('');
 	let lastSyncedTitle = $state('');
@@ -95,7 +95,7 @@
 
 	let showNoteSearchPopup = $state(false);
 	let noteSearchQuery = $state('');
-	let noteSearchResults = $state<VaultSearchHit[]>([]);
+	let noteSearchResults = $state<SpaceSearchHit[]>([]);
 	let noteSearchLoading = $state(false);
 	let noteSearchError = $state('');
 	let noteSearchDebounce: ReturnType<typeof setTimeout> | null = null;
@@ -109,7 +109,7 @@
 	let saveInFlight: Promise<void> | null = null;
 	let saveStatus = $state<'idle' | 'saving' | 'saved' | 'error'>('idle');
 	let metaEditing = $state(false);
-	let pendingSuggestions = $state<VaultSuggestionRead[]>([]);
+	let pendingSuggestions = $state<SpaceSuggestionRead[]>([]);
 	let reviewBusyId = $state<string | null>(null);
 	let editorContentKey = $state(0);
 
@@ -129,7 +129,7 @@
 		return isTitleDirty() || isBodyDirty() || isColorDirty();
 	}
 
-	function hydrate(data: VaultFileRead): void {
+	function hydrate(data: SpaceFileRead): void {
 		note = data;
 		const split = splitNote(data.content);
 		liveTitle = stemOf(data.path);
@@ -156,7 +156,7 @@
 		autosave.cancel();
 	}
 
-	function titlesFromCatalog(files: VaultFileListItem[], linkData: VaultLinksRead | null) {
+	function titlesFromCatalog(files: SpaceFileListItem[], linkData: SpaceLinksRead | null) {
 		const map = new SvelteMap<string, string>();
 		for (const file of files) map.set(file.id, stemOf(file.path));
 		if (linkData) {
@@ -319,7 +319,7 @@
 		scheduleAutosave();
 	}
 
-	async function acceptSuggestion(edit: VaultSuggestionRead) {
+	async function acceptSuggestion(edit: SpaceSuggestionRead) {
 		if (!note) return;
 		reviewBusyId = edit.id;
 		saveError = '';
@@ -338,7 +338,7 @@
 		}
 	}
 
-	async function rejectSuggestion(edit: VaultSuggestionRead) {
+	async function rejectSuggestion(edit: SpaceSuggestionRead) {
 		if (!note) return;
 		reviewBusyId = edit.id;
 		saveError = '';
@@ -395,7 +395,7 @@
 		);
 	}
 
-	async function addRelationship(hit: VaultSearchHit) {
+	async function addRelationship(hit: SpaceSearchHit) {
 		if (!note) return;
 		const target = wikiLinkTarget(hit.path, catalog);
 		const current = noteRelationships(note.content)[addRelType];
@@ -417,24 +417,24 @@
 		);
 	}
 
-	async function appendNoteFromDetail() {
-		if (!note || isAppending || isSaving) return;
-		isAppending = true;
+	async function followUpNoteFromDetail() {
+		if (!note || isFollowUp || isSaving) return;
+		isFollowUp = true;
 		saveError = '';
 		const result = await createNoteAndNavigate({
 			apiClient,
 			goto,
 			resolve,
-			appendFromNoteId: note.id
+			followFromNoteId: note.id
 		});
 		if (!result.success) {
 			saveError = captureApiError(new Error(result.error), {
 				component: 'NoteDetail',
-				operation: 'appendNoteFromDetail',
+				operation: 'followUpNoteFromDetail',
 				sourceNoteId: note.id
 			});
 		}
-		isAppending = false;
+		isFollowUp = false;
 	}
 
 	async function deleteNote() {
@@ -654,12 +654,12 @@
 				{note}
 				{liveTitle}
 				{isSaving}
-				{isAppending}
+				{isFollowUp}
 				{saveError}
 				{saveStatus}
 				pendingSuggestionCount={pendingSuggestions.length}
 				onTitleChange={onTitleInput}
-				onAppend={appendNoteFromDetail}
+				onFollowUp={followUpNoteFromDetail}
 				onTogglePin={() => void toggleNotePinned()}
 				onDelete={deleteNote}
 			/>

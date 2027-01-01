@@ -1,4 +1,4 @@
-import type { RelationshipType } from '$lib/types/vault';
+import type { RelationshipType } from '$lib/types/space';
 
 export function normalizeNoteTitle(value: string): string {
 	return value.trim();

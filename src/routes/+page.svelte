@@ -93,7 +93,7 @@
 
 		<article class="stack">
 			<h3>Take them with you</h3>
-			<p>Import Markdown vaults. Sync across devices on Flit Core, including MCP access.</p>
+			<p>Import Markdown spaces. Sync across devices on Flit Core, including MCP access.</p>
 		</article>
 	</div>
 </div>

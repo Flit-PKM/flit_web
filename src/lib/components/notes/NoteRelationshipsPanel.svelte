@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { RELATIONSHIP_TYPES, type RelationshipType, type VaultLinkRead } from '$lib/types/vault';
+	import { RELATIONSHIP_TYPES, type RelationshipType, type SpaceLinkRead } from '$lib/types/space';
 	import { formatRelationshipLabel, formatRelationshipType } from '$lib/utils/note-detail';
 	import { wikiTarget } from '$lib/utils/frontmatter';
 
@@ -26,7 +26,7 @@
 		onRemoveRelationship
 	}: {
 		rows?: RelationshipRow[];
-		backlinks?: VaultLinkRead[];
+		backlinks?: SpaceLinkRead[];
 		titles: SvelteMap<string, string>;
 		addRelType?: RelationshipType;
 		isSaving?: boolean;

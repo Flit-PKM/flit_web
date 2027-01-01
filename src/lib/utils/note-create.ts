@@ -2,8 +2,8 @@ import { browser } from '$app/environment';
 import type { ApiClient } from '$lib/api/client';
 import { DEFAULT_NEW_NOTE_CONTENT, DEFAULT_NEW_NOTE_TITLE } from '$lib/constants/notes';
 import { normalizeNoteContent, normalizeNoteTitle } from '$lib/utils/note-detail';
-import { uniqueNotePath } from '$lib/utils/vault-path';
-import type { VaultFileRead } from '$lib/types/vault';
+import { uniqueNotePath } from '$lib/utils/space-path';
+import type { SpaceFileRead } from '$lib/types/space';
 
 const DRAFT_NOTE_IDS_KEY = 'flit-draft-note-ids';
 
@@ -49,25 +49,25 @@ export function isDraftNote(noteId: string): boolean {
 }
 
 export type CreateNoteNavigateResult =
-	| { success: true; note: VaultFileRead }
+	| { success: true; note: SpaceFileRead }
 	| { success: false; error: string; createdNoteId?: string };
 
 export async function createNoteAndNavigate(params: {
 	apiClient: ApiClient;
 	goto: (url: string) => Promise<void>;
 	resolve: (path: `/${string}`) => string;
-	vaultId?: string;
-	appendFromNoteId?: string;
+	spaceId?: string;
+	followFromNoteId?: string;
 }): Promise<CreateNoteNavigateResult> {
-	const { apiClient, goto, resolve, vaultId, appendFromNoteId } = params;
-	let created: VaultFileRead;
+	const { apiClient, goto, resolve, spaceId, followFromNoteId } = params;
+	let created: SpaceFileRead;
 	try {
-		const existing = await apiClient.listFiles(vaultId ? { vault_id: vaultId } : {});
+		const existing = await apiClient.listFiles(spaceId ? { space_id: spaceId } : {});
 		const path = uniqueNotePath(
 			DEFAULT_NEW_NOTE_TITLE,
 			existing.map((file) => file.path)
 		);
-		created = await apiClient.createFile(path, DEFAULT_NEW_NOTE_CONTENT, vaultId, appendFromNoteId);
+		created = await apiClient.createFile(path, DEFAULT_NEW_NOTE_CONTENT, spaceId, followFromNoteId);
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Failed to create note.';
 		return { success: false, error: message };

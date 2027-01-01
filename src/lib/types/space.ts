@@ -1,15 +1,15 @@
-/** Vault API types aligned with flit_core `/api/v1` schemas. */
+/** Space API types aligned with flit_core `/api/v1` schemas. */
 
-export interface VaultRead {
+export interface SpaceRead {
 	id: string;
 	name: string;
 	last_seq: number;
 	created_at: string;
 }
 
-export interface VaultFileListItem {
+export interface SpaceFileListItem {
 	id: string;
-	vault_id: string;
+	space_id: string;
 	path: string;
 	content_sha256: string;
 	rev: number;
@@ -20,22 +20,22 @@ export interface VaultFileListItem {
 	tags: string[];
 }
 
-export interface VaultFileRead extends VaultFileListItem {
+export interface SpaceFileRead extends SpaceFileListItem {
 	content: string;
 }
 
-export interface VaultFilePatch {
+export interface SpaceFilePatch {
 	path?: string;
 	pinned?: boolean;
 	color?: number | null;
 }
 
-export interface VaultTagCount {
+export interface SpaceTagCount {
 	tag: string;
 	count: number;
 }
 
-export interface VaultLinkRead {
+export interface SpaceLinkRead {
 	link_kind: string;
 	raw_target: string;
 	target_file_id: string | null;
@@ -45,7 +45,7 @@ export interface VaultLinkRead {
 	source_file_id: string;
 }
 
-export interface VaultRelationshipRead {
+export interface SpaceRelationshipRead {
 	id: string;
 	rel_type: string;
 	source_file_id: string | null;
@@ -53,33 +53,33 @@ export interface VaultRelationshipRead {
 	raw_target: string;
 }
 
-export interface VaultLinksRead {
-	outgoing: VaultLinkRead[];
-	backlinks: VaultLinkRead[];
-	relationships: VaultRelationshipRead[];
-	inverse_relationships: VaultRelationshipRead[];
+export interface SpaceLinksRead {
+	outgoing: SpaceLinkRead[];
+	backlinks: SpaceLinkRead[];
+	relationships: SpaceRelationshipRead[];
+	inverse_relationships: SpaceRelationshipRead[];
 }
 
-export interface VaultSearchHit {
+export interface SpaceSearchHit {
 	file_id: string;
-	vault_id: string;
-	vault_name: string;
+	space_id: string;
+	space_name: string;
 	path: string;
 	content_sha256: string;
 	title: string;
 }
 
-export interface VaultImportResult {
+export interface SpaceImportResult {
 	file_ids: string[];
 	imported: number;
 }
 
-export type VaultSuggestionOp = 'replace' | 'delete' | 'insert_after';
+export type SpaceSuggestionOp = 'replace' | 'delete' | 'insert_after';
 
-export interface VaultSuggestionRead {
+export interface SpaceSuggestionRead {
 	id: string;
 	file_id: string;
-	op: VaultSuggestionOp;
+	op: SpaceSuggestionOp;
 	line: number;
 	expected: string;
 	new_text: string | null;
@@ -88,7 +88,7 @@ export interface VaultSuggestionRead {
 	created_by_name: string | null;
 }
 
-export interface VaultSuggestionResult {
+export interface SpaceSuggestionResult {
 	status: string;
 	id: string;
 	file_id: string | null;

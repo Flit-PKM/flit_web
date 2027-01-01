@@ -1,31 +1,31 @@
 <script lang="ts">
-	import type { VaultFileRead } from '$lib/types/vault';
+	import type { SpaceFileRead } from '$lib/types/space';
 	import { formatNoteDate } from '$lib/utils/note-detail';
-	import { stemOf } from '$lib/utils/vault-path';
+	import { stemOf } from '$lib/utils/space-path';
 	import NoteOptionsMenu from './NoteOptionsMenu.svelte';
 
 	let {
 		note,
 		liveTitle = '',
 		isSaving = false,
-		isAppending = false,
+		isFollowUp = false,
 		saveError = '',
 		saveStatus = 'idle' as 'idle' | 'saving' | 'saved' | 'error',
 		pendingSuggestionCount = 0,
 		onTitleChange,
-		onAppend,
+		onFollowUp,
 		onTogglePin,
 		onDelete
 	}: {
-		note: VaultFileRead;
+		note: SpaceFileRead;
 		liveTitle?: string;
 		isSaving?: boolean;
-		isAppending?: boolean;
+		isFollowUp?: boolean;
 		saveError?: string;
 		saveStatus?: 'idle' | 'saving' | 'saved' | 'error';
 		pendingSuggestionCount?: number;
 		onTitleChange: (value: string) => void;
-		onAppend: () => void;
+		onFollowUp: () => void;
 		onTogglePin: () => void;
 		onDelete: () => void;
 	} = $props();
@@ -106,13 +106,13 @@
 					{title}
 					isOpen={optionsOpen}
 					isPinning={isSaving}
-					{isAppending}
+					{isFollowUp}
 					onTogglePin={() => {
 						onTogglePin();
 						closeOptions();
 					}}
-					onAppend={() => {
-						onAppend();
+					onFollowUp={() => {
+						onFollowUp();
 						closeOptions();
 					}}
 					onDelete={() => {

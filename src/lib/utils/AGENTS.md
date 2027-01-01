@@ -11,7 +11,7 @@ Pure helpers and shared trust-boundary logic: auth validation, errors, billing s
 | Auth / forms  | `auth.ts`, `auth-forms.ts`, `validation.ts`                             |
 | Errors        | `error-handler.ts` (`captureApiError`, `handleApiError`, `errorLogger`) |
 | Billing / nav | `billing-selection.ts`, `billing.ts`, `navigation.ts`                   |
-| Notes         | `frontmatter.ts`, `vault-path.ts`, `note-*.ts`, `debounce.ts`           |
+| Notes         | `frontmatter.ts`, `space-path.ts`, `note-*.ts`, `debounce.ts`           |
 | SEO           | `seo.ts`                                                                |
 
 ## Invariants

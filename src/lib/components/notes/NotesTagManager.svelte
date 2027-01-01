@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { VaultTagCount } from '$lib/types/vault';
+	import type { SpaceTagCount } from '$lib/types/space';
 
 	let {
 		open = false,
@@ -10,7 +10,7 @@
 		onDelete
 	}: {
 		open?: boolean;
-		tags?: VaultTagCount[];
+		tags?: SpaceTagCount[];
 		busy?: boolean;
 		error?: string;
 		onRename: (tag: string, name: string) => void;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { pathForTitle, stemOf, uniqueNotePath, wikiLinkTarget } from './vault-path';
+import { pathForTitle, stemOf, uniqueNotePath, wikiLinkTarget } from './space-path';
 
-describe('vault-path', () => {
+describe('space-path', () => {
 	it('uses the filename stem as the title', () => {
 		expect(stemOf('folder/My Note.md')).toBe('My Note');
 		expect(pathForTitle('My Note', 'folder')).toBe('folder/My Note.md');

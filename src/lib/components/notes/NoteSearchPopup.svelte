@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { VaultSearchHit } from '$lib/types/vault';
+	import type { SpaceSearchHit } from '$lib/types/space';
 
 	let {
 		open = false,
@@ -15,12 +15,12 @@
 	}: {
 		open?: boolean;
 		query?: string;
-		results?: VaultSearchHit[];
+		results?: SpaceSearchHit[];
 		loading?: boolean;
 		error?: string;
 		inputEl?: HTMLInputElement | null;
 		onQueryChange: (value: string) => void;
-		onSelect: (note: VaultSearchHit) => void;
+		onSelect: (note: SpaceSearchHit) => void;
 		onClose: () => void;
 		onKeydown: (e: KeyboardEvent) => void;
 	} = $props();
