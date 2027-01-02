@@ -32,6 +32,7 @@
 	let loadGeneration = 0;
 
 	let searchQuery = $state('');
+	let showingSearchResults = $state(false);
 	let selectedSpace = $state('');
 	let selectedTag = $state('');
 	let pinnedOnly = $state(false);
@@ -48,8 +49,8 @@
 	let activeOptionsNoteId = $state<string | null>(null);
 	let notesRouteActive = $state(false);
 
-	let pinnedNotes = $derived(notes.filter((n) => n.pinned));
-	let unpinnedNotes = $derived(notes.filter((n) => !n.pinned));
+	let pinnedNotes = $derived(showingSearchResults ? [] : notes.filter((n) => n.pinned));
+	let unpinnedNotes = $derived(showingSearchResults ? notes : notes.filter((n) => !n.pinned));
 	let hasActiveFilters = $derived(
 		searchQuery !== '' || selectedSpace !== '' || selectedTag !== '' || pinnedOnly
 	);
@@ -76,15 +77,17 @@
 				pinned: pinnedOnly ? true : undefined
 			});
 			let next = listed;
-			if (searchQuery.trim()) {
+			const query = searchQuery.trim();
+			if (query) {
 				const hits = await apiClient.searchFiles(
-					searchQuery.trim(),
+					query,
 					selectedSpace || undefined,
 					selectedTag || undefined
 				);
 				next = notesMatchingSearchHits(listed, hits);
 			}
 			if (currentGeneration !== loadGeneration) return;
+			showingSearchResults = Boolean(query);
 			notes = next;
 		} catch (err) {
 			if (currentGeneration !== loadGeneration) return;

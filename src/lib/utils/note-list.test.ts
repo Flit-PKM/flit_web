@@ -18,11 +18,18 @@ function note(id: string): SpaceFileListItem {
 }
 
 describe('notesMatchingSearchHits', () => {
-	it('keeps listed notes that search returned, including card fields', () => {
+	it('keeps listed notes that search returned, in search-hit order', () => {
 		const listed = [note('a'), note('b'), note('c')];
 		expect(notesMatchingSearchHits(listed, [{ file_id: 'c' }, { file_id: 'a' }])).toEqual([
-			listed[0],
-			listed[2]
+			listed[2],
+			listed[0]
 		]);
+	});
+
+	it('skips hits that are missing from the listed notes and drops duplicate ids', () => {
+		const listed = [note('a'), note('b')];
+		expect(
+			notesMatchingSearchHits(listed, [{ file_id: 'b' }, { file_id: 'missing' }, { file_id: 'b' }])
+		).toEqual([listed[1]]);
 	});
 });
