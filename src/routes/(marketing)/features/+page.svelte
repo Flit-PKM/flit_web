@@ -1,57 +1,67 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import JsonLd from '$lib/components/JsonLd.svelte';
 	import LandingHead from '$lib/components/landing/LandingHead.svelte';
-	import { landingSubpageGraph } from '$lib/landing/schema';
+	import {
+		LANDING_FEATURES_DESCRIPTION,
+		LANDING_FEATURES_KEYWORDS,
+		LANDING_FEATURES_TITLE,
+		landingSubpageGraph
+	} from '$lib/landing/schema';
 
-	const title = 'Flit - Note Taking & Personal Knowledge Management | Features';
-	const description =
-		'Organize notes with categories, bi-directional links, and color coding. Transcribe voice locally on Android, sync with encrypted backup on Flit Core, import/export freely, and connect AI tools via MCP.';
 	const jsonLd = landingSubpageGraph({
 		path: '/features',
-		name: title,
-		description,
+		name: LANDING_FEATURES_TITLE,
+		description: LANDING_FEATURES_DESCRIPTION,
 		about: 'https://flit-pkm.com/#software-flit-web',
 		breadcrumb: 'Features',
 		extra: [
 			{
 				'@type': 'ItemList',
 				'@id': 'https://flit-pkm.com/features#feature-list',
-				name: 'What you can do with Flit',
+				name: 'Simple tools for you and your agents',
 				itemListElement: [
 					{
 						'@type': 'ListItem',
 						position: 1,
-						name: 'Personal Note Taking and Knowledge Management',
+						name: 'Shared Spaces & Per-Agent Access',
 						description:
-							"Flit is first and foremost a note taking app. Naturally, that requires the ability to manage your notes and build a knowledge base. This includes bi-directional relation mapping and the categorization of notes, 'pinned' status and color coding."
+							'Group your notes into separate spaces. Each connected agent only sees the spaces you explicitly grant it.'
 					},
 					{
 						'@type': 'ListItem',
 						position: 2,
-						name: 'Voice Transcription',
+						name: 'Live Notes Your Agents Can Read and Add To',
 						description:
-							'The Android app features 100% local voice note transcription, with optional online transcription and formatting.'
+							'Once connected, your agents can search your allowed spaces, read full notes, follow links between related notes, and create new notes directly from your chats.'
 					},
 					{
 						'@type': 'ListItem',
 						position: 3,
-						name: 'Multi-Device Sync and Secure Backup',
+						name: 'Links, Tags & Fast Search',
 						description:
-							"Flit - Core allows you to sync your notes across web and your devices. Automatic backups give you total peace of mind. The database your online notes are stored in, features 'at rest' and 'in transit' encryption."
+							'Link related notes to each other and organise them with tags. Flit tracks backlinks and searches by both exact keywords and meaning.'
 					},
 					{
 						'@type': 'ListItem',
 						position: 4,
-						name: 'Full Import & Export',
+						name: 'Web App & Android with On-Device Voice Notes',
 						description:
-							'Bring your existing notes from other apps or export everything whenever you want. Your data is never locked in.'
+							'Write, search, and manage your spaces from any browser. On Android, capture thoughts or record voice memos with 100% on-device transcription.'
 					},
 					{
 						'@type': 'ListItem',
 						position: 5,
-						name: 'MCP Server',
+						name: 'Plain Markdown, Full Import & Export',
 						description:
-							'Flit - Core features a MCP server, allowing your AI tools to access your notes and manage your knowledge base.'
+							'Notes are stored as standard .md files. Import a ZIP of Markdown notes into a space, or export any space as a ZIP whenever you want.'
+					},
+					{
+						'@type': 'ListItem',
+						position: 6,
+						name: 'Sync, Backup & Encryption (Flit Core)',
+						description:
+							'Notes in the browser are free. Flit Core adds multi-device sync, automatic backups, database encryption at rest and in transit, and access to connect your AI agents.'
 					}
 				]
 			}
@@ -60,48 +70,95 @@
 </script>
 
 <LandingHead
-	{title}
-	{description}
-	keywords="note taking app, personal knowledge management, pkm, voice transcription, bi-directional relationships, second brain, secure, private, encrypted, sync, backup, import, export, MCP server, encryption, local transcription"
-	ogTitle="Flit - Personal Note Taking & Knowledge Management | Features"
-	ogDescription="Take notes, transcribe voice recordings, organize with categories and bi-directional links, import and export freely, and sync across devices with Flit."
+	title={LANDING_FEATURES_TITLE}
+	description={LANDING_FEATURES_DESCRIPTION}
+	keywords={LANDING_FEATURES_KEYWORDS}
+	ogTitle={LANDING_FEATURES_TITLE}
+	ogDescription={LANDING_FEATURES_DESCRIPTION}
 	canonical="https://flit-pkm.com/features"
 />
 <JsonLd data={jsonLd} />
 
-<div class="main">
+<div class="main landing-main">
 	<header class="page-header">
-		<h1>Features</h1>
-		<p class="muted">What you can do with Flit</p>
+		<h1>Simple tools for you and your agents.</h1>
+		<p class="muted">
+			Everything you need to keep live notes, control what each assistant can reach, and own every
+			word you write.
+		</p>
 	</header>
-	<div class="main-prose">
-		<h3>What you can do with Flit</h3>
-		<h4>- Personal Note Taking and Knowledge Management</h4>
-		<p class="muted">
-			Flit is first and foremost a note taking app. Naturally, that requires the ability to manage
-			your notes and build a knowledge base. This includes bi-directional relation mapping and the
-			categorization of notes, 'pinned' status and color coding.
+
+	<section class="landing-section">
+		<h2>Spaces decide which agent sees what.</h2>
+		<p>
+			Group your notes into separate spaces — one for a client project, one for your codebase notes,
+			one for personal thinking. Each connected agent only sees the spaces you explicitly grant it.
+			You can add a space, remove a space, or disconnect an agent in seconds.
 		</p>
-		<h4>- Voice Transcription</h4>
-		<p class="muted">
-			The Android app features 100% local voice note transcription, with optional online
-			transcription and formatting.
+	</section>
+
+	<section class="landing-section">
+		<h2>Always current, with no copy-pasting.</h2>
+		<p>
+			Once connected, your agents can search your allowed spaces, read full notes, follow links
+			between related notes, and create new notes directly from your chats. You can also have edits
+			wait for your OK, and no agent can ever delete a note.
 		</p>
-		<h4>- Multi-Device Sync and Secure Backup</h4>
-		<p class="muted">
-			Flit - Core allows you to sync your notes across web and your devices. Automatic backups give
-			you total peace of mind. The database your online notes are stored in, features 'at rest' and
-			'in transit' encryption.
+	</section>
+
+	<section class="landing-section">
+		<h2>Find what you wrote, even when you forget the exact words.</h2>
+		<p>
+			Link related notes to each other and organise them with tags. Flit tracks backlinks and
+			relationships between your notes automatically, and searches by both exact keywords and
+			meaning so you and your agents find the right note fast.
 		</p>
-		<h4>- Full Import & Export</h4>
-		<p class="muted">
-			Bring your existing notes from other apps or export everything whenever you want. Your data is
-			never locked in.
+	</section>
+
+	<section class="landing-section">
+		<h2>At your desk or on a walk.</h2>
+		<p>
+			Write, search, and manage your spaces from any browser in the Flit web app. On Android,
+			capture thoughts quickly or record voice memos with 100% on-device transcription — your audio
+			is transcribed locally on your phone, with no tracking and no data collected.
 		</p>
-		<h4>- MCP Server</h4>
-		<p class="muted">
-			Flit - Core features a MCP server, allowing your AI tools to access your notes and manage your
-			knowledge base.
+		<p>
+			<a
+				href="https://play.google.com/store/apps/details?id=com.bmdstudios.flit"
+				target="_blank"
+				rel="noopener">Get Flit on Google Play</a
+			>
 		</p>
+	</section>
+
+	<section class="landing-section">
+		<h2>No lock-in, ever.</h2>
+		<p>
+			Your notes are stored as standard `.md` files with your exact text preserved. Import a ZIP of
+			Markdown notes into a space, or export any space as a ZIP whenever you want a local backup or
+			want to move elsewhere. Your notes stay Obsidian-friendly too.
+		</p>
+	</section>
+
+	<section class="landing-section">
+		<h2>Private by default, backed up automatically.</h2>
+		<p>
+			Notes in the browser are free. Upgrading to Flit Core ($5.99/month or $69.95/year) adds
+			multi-device sync, automatic backups, database encryption at rest and in transit, and full
+			access to connect your AI agents.
+		</p>
+	</section>
+
+	<div class="card attention landing-cta">
+		<div>
+			<h2>Ready to give your agents a clean place to work?</h2>
+			<p>Start with free notes in your browser, or connect your first agent with Flit Core.</p>
+			<span class="top-bar-actions landing-cta__actions">
+				<a href="{resolve('/login')}?mode=register" data-sveltekit-reload>Start free</a>
+				<a class="landing-cta__secondary" href={resolve('/billing')} data-sveltekit-reload
+					>See pricing</a
+				>
+			</span>
+		</div>
 	</div>
 </div>

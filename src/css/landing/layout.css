@@ -1,47 +1,48 @@
 @layer layout;
 @layer layout {
-	body {
+	.twinkling-nodes-background {
 		padding-top: 3rem;
 	}
 
 	.hero-container {
-		height: 70vh;
+		min-height: 70vh;
 		width: 100%;
 		position: relative;
 		text-align: center;
+		display: grid;
+		place-items: center;
+		padding: 4rem 1rem 2rem;
 	}
 	.hero {
 		position: relative;
 		text-align: center;
 		margin-left: auto;
 		margin-right: auto;
-		margin-top: 30vh;
+		max-width: 46rem;
 		padding: 1rem;
 	}
 	.hero h1 {
-		font-size: 5rem;
+		font-size: clamp(2.25rem, 5vw, 3.5rem);
 		font-weight: 900;
 		margin-bottom: 1rem;
 	}
 	.hero p {
-		font-size: 1.5rem;
+		font-size: 1.25rem;
 		font-weight: 400;
 		margin-bottom: 1.25rem;
 	}
-	.hero h2 {
-		font-size: 3rem;
-		font-weight: 700;
+	.hero .landing-microcopy {
+		font-size: 0.95rem;
+		margin-top: 1rem;
+		margin-bottom: 0;
 	}
 
 	@media (max-width: 768px) {
-		.hero {
-			margin-top: 20vh;
-		}
 		.hero-container {
-			height: 80vh;
+			min-height: 80vh;
 		}
 		.hero h1 {
-			font-size: 3rem;
+			font-size: 2.25rem;
 			font-weight: 900;
 			margin-bottom: 1rem;
 		}
@@ -49,10 +50,6 @@
 			font-size: 1rem;
 			font-weight: 400;
 			margin-bottom: 1.25rem;
-		}
-		.hero h2 {
-			font-size: 1.5rem;
-			font-weight: 700;
 		}
 	}
 	.top-bar {
@@ -157,6 +154,125 @@
 	}
 	.landing-cta__or {
 		margin: auto 1ch;
+	}
+	.landing-cta__secondary {
+		background: transparent;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	.top-bar-actions a.landing-cta__secondary {
+		background: transparent;
+	}
+	.top-bar-actions a.landing-cta__secondary:hover {
+		background: color-mix(in oklab, var(--color-mid-grey) 12%, transparent);
+	}
+
+	.main.landing-main {
+		max-width: 70rem;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem;
+	}
+	.landing-section {
+		width: 100%;
+		max-width: 70rem;
+		margin: 1.5rem auto;
+	}
+	.landing-section > * + * {
+		margin-top: 1rem;
+	}
+	.landing-section h2,
+	.landing-section p,
+	.landing-eyebrow {
+		text-align: center;
+	}
+	.landing-section > p {
+		max-width: 46rem;
+		margin-left: auto;
+		margin-right: auto;
+	}
+	.landing-eyebrow {
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		font-size: 0.85rem;
+		color: color-mix(in oklab, var(--color-mid-grey) 50%, var(--color-ink) 50%);
+	}
+	.landing-microcopy {
+		text-align: center;
+		font-size: 0.95rem;
+		color: color-mix(in oklab, var(--color-mid-grey) 50%, var(--color-ink) 50%);
+	}
+	.landing-compare,
+	.landing-grid,
+	.landing-steps {
+		display: grid;
+		gap: 1rem;
+		width: 100%;
+	}
+	.landing-compare {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.landing-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.landing-steps {
+		list-style: none;
+		margin-left: 0;
+		counter-reset: landing-step;
+	}
+	.landing-steps > li {
+		counter-increment: landing-step;
+	}
+	.landing-steps h3::before {
+		content: counter(landing-step) '. ';
+	}
+	.card.landing-panel {
+		margin: 0;
+		flex-direction: column;
+	}
+	.card.landing-panel h3,
+	.card.landing-panel h2 {
+		text-align: start;
+	}
+	.card.landing-panel ul {
+		text-align: start;
+	}
+	.card.landing-panel p {
+		text-align: start;
+	}
+	.landing-faq {
+		max-width: 46rem;
+		margin: 0 auto;
+		display: grid;
+		gap: 0.75rem;
+	}
+	.landing-faq details {
+		padding: 1rem 1.25rem;
+		border-radius: 1rem;
+		background: color-mix(in oklab, var(--color-mid-grey) 7%, transparent);
+		box-shadow: var(--shadow-sm);
+	}
+	.landing-faq summary {
+		cursor: pointer;
+		font-weight: 700;
+	}
+	.landing-faq details p {
+		margin-top: 0.75rem;
+	}
+	.landing-main .main-prose {
+		max-width: 46rem;
+		margin: 0 auto;
+	}
+	.landing-main .page-header {
+		margin-left: auto;
+		margin-right: auto;
+	}
+
+	@media (max-width: 768px) {
+		.landing-compare,
+		.landing-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 
 	.newsletter-form-fields {

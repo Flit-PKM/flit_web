@@ -11,7 +11,7 @@ SvelteKit pages. Public marketing/auth/billing vs `(protected)/` (notes, profile
 - Billing: consume pending paid plan only when starting auto-checkout
 - Google / password success must not call `resolvePostLoginDestination` from `AuthCredentialsForm` (login owns redirect)
 - `/register` redirects to `/login?mode=register`; unified credentials form lives on `/login`
-- Marketing pages `/`, `/features`, `/about`, `/apps` are prerendered and use the landing layout
+- Marketing pages `/`, `/features`, `/about` are prerendered and use the landing layout
 
 ## Prefer / avoid
 
