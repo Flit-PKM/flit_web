@@ -16,7 +16,6 @@ const routes = [
 		changefreq: 'monthly'
 	},
 	{ path: '/about', file: 'src/routes/(marketing)/about/+page.svelte', changefreq: 'monthly' },
-	{ path: '/apps', file: 'src/routes/(marketing)/apps/+page.svelte', changefreq: 'monthly' },
 	{ path: '/terms', file: 'src/routes/(app)/terms/+page.svelte', changefreq: 'monthly' },
 	{ path: '/billing', file: 'src/routes/(app)/billing/+page.svelte', changefreq: 'monthly' }
 ];

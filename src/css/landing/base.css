@@ -5,6 +5,7 @@
 		background-attachment: fixed;
 		color: var(--color-ink);
 		font-family: system-ui, sans-serif;
+		scroll-padding-top: 4.5rem;
 	}
 	h1 {
 		font-size: 2.5rem;

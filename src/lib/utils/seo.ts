@@ -13,14 +13,7 @@ export const OG_IMAGE_PATH = '/Twitter_card3.png';
 export const NOINDEX_ROBOTS = 'noindex, nofollow';
 
 /** Crawlable marketing routes included in sitemap.xml. */
-export const INDEXABLE_ROUTES = [
-	'/',
-	'/features',
-	'/about',
-	'/apps',
-	'/terms',
-	'/billing'
-] as const;
+export const INDEXABLE_ROUTES = ['/', '/features', '/about', '/terms', '/billing'] as const;
 
 export function escapeJsonLd(value: unknown): string {
 	return JSON.stringify(value).replace(/</g, '\\u003c');

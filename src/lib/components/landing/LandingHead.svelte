@@ -27,7 +27,7 @@
 	<meta property="og:title" content={ogTitle} />
 	<meta property="og:description" content={ogDescription} />
 	<meta property="og:image" content={image} />
-	<meta property="og:image:alt" content="Flit — Personal Note Taking and Knowledge Management" />
+	<meta property="og:image:alt" content="Flit — Shared spaces for you and your agents" />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="628" />
 	<meta property="og:site_name" content="Flit" />
@@ -38,7 +38,7 @@
 	<meta name="twitter:title" content={ogTitle} />
 	<meta name="twitter:description" content={ogDescription} />
 	<meta name="twitter:image" content={image} />
-	<meta name="twitter:image:alt" content="Flit — Personal Note Taking and Knowledge Management" />
+	<meta name="twitter:image:alt" content="Flit — Shared spaces for you and your agents" />
 	<meta name="twitter:creator" content="@mrblindmouse" />
 
 	<link rel="icon" type="image/svg+xml" href="/static/images/flit_app_logo.svg" />

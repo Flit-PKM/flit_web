@@ -31,17 +31,15 @@
 			Flit
 		</a>
 		<nav class="top-bar-nav" aria-label="Primary">
-			<a href={resolve('/apps')} aria-current={current('/apps')}>Apps</a>
 			<a href={resolve('/features')} aria-current={current('/features')}>Features</a>
 			<a href={resolve('/about')} aria-current={current('/about')}>About</a>
-			<a href={resolve('/billing')}>Billing</a>
 		</nav>
 		<span class="top-bar-actions">
 			{#if $isAuthenticated}
-				<a href={resolve('/notes')}>Notes</a>
+				<a href={resolve('/notes')} data-sveltekit-reload>Notes</a>
 			{:else}
-				<a href={resolve('/login')}>Log In</a>
-				<a href="{resolve('/login')}?mode=register">Sign Up</a>
+				<a href={resolve('/login')} data-sveltekit-reload>Sign in</a>
+				<a href="{resolve('/login')}?mode=register" data-sveltekit-reload>Start free</a>
 			{/if}
 		</span>
 	</div>
@@ -50,10 +48,16 @@
 
 	<div class="footer">
 		<nav class="footer-nav" aria-label="Footer">
-			<a href={resolve('/apps')} aria-current={current('/apps')}>Apps</a>
+			<a href={resolve('/')} aria-current={current('/')}>Home</a>
 			<a href={resolve('/features')} aria-current={current('/features')}>Features</a>
 			<a href={resolve('/about')} aria-current={current('/about')}>About</a>
+			<a
+				href="https://play.google.com/store/apps/details?id=com.bmdstudios.flit"
+				target="_blank"
+				rel="noopener">Android App</a
+			>
 		</nav>
+		<p>Flit — Shared spaces for you and your agents.</p>
 		<p>
 			Flit-PKM and all related apps are brought to you by <a href="https://bmd-studios.com"
 				>BMD-Studios</a
