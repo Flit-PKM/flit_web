@@ -25,6 +25,18 @@ export function formatRelationshipLabel(relType: string): string {
 	return formatRelationshipType(relType);
 }
 
+/** Drop backlinks whose source note is already listed as a relationship. */
+export function backlinksWithoutRelationships<T extends { source_file_id: string }>(
+	backlinks: readonly T[],
+	relationshipFileIds: Iterable<string | null | undefined>
+): T[] {
+	const related = new Set<string>();
+	for (const id of relationshipFileIds) {
+		if (id) related.add(id);
+	}
+	return backlinks.filter((link) => !related.has(link.source_file_id));
+}
+
 export function formatNoteDate(iso: string): string {
 	if (!iso) return '';
 	try {

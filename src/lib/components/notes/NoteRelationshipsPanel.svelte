@@ -2,7 +2,11 @@
 	import { resolve } from '$app/paths';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { RELATIONSHIP_TYPES, type RelationshipType, type SpaceLinkRead } from '$lib/types/space';
-	import { formatRelationshipLabel, formatRelationshipType } from '$lib/utils/note-detail';
+	import {
+		backlinksWithoutRelationships,
+		formatRelationshipLabel,
+		formatRelationshipType
+	} from '$lib/utils/note-detail';
 	import { wikiTarget } from '$lib/utils/frontmatter';
 
 	export interface RelationshipRow {
@@ -45,6 +49,13 @@
 		}
 		return [...map.entries()];
 	});
+
+	const visibleBacklinks = $derived(
+		backlinksWithoutRelationships(
+			backlinks,
+			rows.map((row) => row.fileId)
+		)
+	);
 </script>
 
 <section class="note-detail__block" class:note-detail__block--editing={editing}>
@@ -103,10 +114,10 @@
 			</button>
 		</div>
 	{/if}
-	{#if backlinks.length > 0}
+	{#if visibleBacklinks.length > 0}
 		<h2 class="note-detail__block-title">Backlinks</h2>
 		<ul class="note-detail__tag-list">
-			{#each backlinks as link (link.source_file_id + link.raw_target)}
+			{#each visibleBacklinks as link (link.source_file_id + link.raw_target)}
 				<li class="note-detail__tag-row">
 					<a href={resolve(`/notes/${link.source_file_id}`)} class="note-detail__tag-row-main">
 						<span class="note-detail__tag-row-label"
