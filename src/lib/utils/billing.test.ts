@@ -7,8 +7,61 @@ import {
 	isPaymentIssueSubscriptionStatus,
 	isPortalManageableStatus,
 	resolveSubscriptionPlanName,
-	sortSubscriptionPlans
+	shouldShowPaidUpgradeHint,
+	sortSubscriptionPlans,
+	userHasPaidAccess
 } from './billing';
+
+const unpaidUser = {
+	entitlement_active: false,
+	subscription: null,
+	access_grant: null
+};
+
+describe('userHasPaidAccess', () => {
+	it('treats entitlement_active, active subscription, and access grants as paid', () => {
+		expect(userHasPaidAccess({ ...unpaidUser, entitlement_active: true })).toBe(true);
+		expect(
+			userHasPaidAccess({
+				...unpaidUser,
+				subscription: { status: 'active', current_period_end: null, dodo_subscription_id: null }
+			})
+		).toBe(true);
+		expect(
+			userHasPaidAccess({
+				...unpaidUser,
+				access_grant: { expires_at: '2027-12-01T00:00:00Z', includes_encryption: true }
+			})
+		).toBe(true);
+	});
+
+	it('treats missing user and unpaid accounts as free', () => {
+		expect(userHasPaidAccess(null)).toBe(false);
+		expect(userHasPaidAccess(unpaidUser)).toBe(false);
+		expect(
+			userHasPaidAccess({
+				...unpaidUser,
+				subscription: { status: 'cancelled', current_period_end: null, dodo_subscription_id: 'sub' }
+			})
+		).toBe(false);
+	});
+});
+
+describe('shouldShowPaidUpgradeHint', () => {
+	it('hides the hint when billing is not configured', () => {
+		expect(shouldShowPaidUpgradeHint(false, unpaidUser)).toBe(false);
+	});
+
+	it('shows the hint for unpaid users when billing is configured', () => {
+		expect(shouldShowPaidUpgradeHint(true, unpaidUser)).toBe(true);
+	});
+
+	it('hides the hint for paid users', () => {
+		expect(shouldShowPaidUpgradeHint(true, { ...unpaidUser, entitlement_active: true })).toBe(
+			false
+		);
+	});
+});
 
 describe('isActiveSubscriptionStatus', () => {
 	it('treats active as active', () => {

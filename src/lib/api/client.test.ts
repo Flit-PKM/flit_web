@@ -79,6 +79,20 @@ describe('ApiClient', () => {
 		window.removeEventListener('auth:expired', expired);
 	});
 
+	it('uses the 402 detail string from paid-feature gates', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(JSON.stringify({ detail: 'Agent connections need Flit Core' }), {
+				status: 402,
+				headers: { 'Content-Type': 'application/json' }
+			})
+		);
+
+		await expect(client.createMcpApiKey({ name: 'Cursor', scope: 'read' })).rejects.toMatchObject({
+			message: 'Agent connections need Flit Core',
+			status: 402
+		});
+	});
+
 	it('formats array detail on error responses', async () => {
 		fetchMock.mockResolvedValue(
 			new Response(JSON.stringify({ detail: [{ msg: 'field required' }] }), {

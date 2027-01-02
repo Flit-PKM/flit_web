@@ -3,6 +3,7 @@ import {
 	handleApiError,
 	formatErrorForUser,
 	captureApiError,
+	isPaymentRequiredError,
 	AppError,
 	ApiError,
 	ValidationError,
@@ -105,6 +106,26 @@ describe('captureApiError', () => {
 		const httpErr = new HttpError('Unauthorized', 401);
 		const msg = captureApiError(httpErr);
 		expect(msg).toBe('Unauthorized');
+	});
+
+	it('returns the 402 detail message for paid-feature gates', () => {
+		const httpErr = new HttpError('Agent connections need Flit Core', 402);
+		expect(captureApiError(httpErr)).toBe('Agent connections need Flit Core');
+		expect(isPaymentRequiredError(httpErr)).toBe(true);
+		expect(isPaymentRequiredError(handleApiError(httpErr))).toBe(true);
+	});
+});
+
+describe('isPaymentRequiredError', () => {
+	it('detects 402 on HttpError and ApiError', () => {
+		expect(isPaymentRequiredError(new HttpError('App sync needs Flit Core', 402))).toBe(true);
+		expect(isPaymentRequiredError(new ApiError('App sync needs Flit Core', 402))).toBe(true);
+	});
+
+	it('returns false for other errors', () => {
+		expect(isPaymentRequiredError(new HttpError('Nope', 403))).toBe(false);
+		expect(isPaymentRequiredError(new Error('fail'))).toBe(false);
+		expect(isPaymentRequiredError(null)).toBe(false);
 	});
 });
 
