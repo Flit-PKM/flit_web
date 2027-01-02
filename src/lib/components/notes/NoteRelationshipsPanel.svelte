@@ -3,9 +3,9 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import { RELATIONSHIP_TYPES, type RelationshipType, type SpaceLinkRead } from '$lib/types/space';
 	import {
-		backlinksWithoutRelationships,
 		formatRelationshipLabel,
-		formatRelationshipType
+		formatRelationshipType,
+		mergeBacklinksAsRelated
 	} from '$lib/utils/note-detail';
 	import { wikiTarget } from '$lib/utils/frontmatter';
 
@@ -40,25 +40,29 @@
 		onRemoveRelationship: (row: RelationshipRow) => void;
 	} = $props();
 
+	const displayRows = $derived(
+		mergeBacklinksAsRelated(rows, backlinks, (link) => ({
+			relType: 'related',
+			label: formatRelationshipLabel('related'),
+			target: titles.get(link.source_file_id) ?? link.raw_target,
+			fileId: link.source_file_id,
+			editable: false,
+			raw: link.raw_target
+		}))
+	);
+
 	const grouped = $derived.by(() => {
 		const map = new SvelteMap<string, RelationshipRow[]>();
-		for (const row of rows) {
+		for (const row of displayRows) {
 			const list = map.get(row.relType) ?? [];
 			list.push(row);
 			map.set(row.relType, list);
 		}
 		return [...map.entries()];
 	});
-
-	const visibleBacklinks = $derived(
-		backlinksWithoutRelationships(
-			backlinks,
-			rows.map((row) => row.fileId)
-		)
-	);
 </script>
 
-{#if editing || rows.length > 0 || visibleBacklinks.length > 0}
+{#if editing || displayRows.length > 0}
 	<section class={['note-detail__block', { 'note-detail__block--editing': editing }]}>
 		{#if editing}
 			<h2 class="note-detail__block-title">Relationships</h2>
@@ -130,20 +134,6 @@
 					Select note…
 				</button>
 			</div>
-		{/if}
-		{#if visibleBacklinks.length > 0}
-			<h2 class="note-detail__block-title">Backlinks</h2>
-			<ul class="note-detail__tag-list">
-				{#each visibleBacklinks as link (link.source_file_id + link.raw_target)}
-					<li class="note-detail__tag-row">
-						<a href={resolve(`/notes/${link.source_file_id}`)} class="note-detail__tag-row-main">
-							<span class="badge badge--primary"
-								>{titles.get(link.source_file_id) ?? link.raw_target}</span
-							>
-						</a>
-					</li>
-				{/each}
-			</ul>
 		{/if}
 	</section>
 {/if}
