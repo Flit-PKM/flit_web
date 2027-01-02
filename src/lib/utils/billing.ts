@@ -1,4 +1,5 @@
 import { apiClient } from '$lib/api/client';
+import type { User } from '$lib/types/auth';
 import type { PlanDetailResponse, PlanPrice } from '$lib/types/billing';
 import { getCheckoutErrorMessage } from '$lib/utils/profile';
 
@@ -14,6 +15,27 @@ const CANCELLED_OR_EXPIRED_STATUSES = new Set(['cancelled', 'canceled', 'expired
 
 export function isActiveSubscriptionStatus(status: string | null | undefined): boolean {
 	return status === 'active';
+}
+
+/** Paid access: active subscription, access-code grant, or `entitlement_active` from GET /user. */
+export function userHasPaidAccess(
+	user: Pick<User, 'entitlement_active' | 'subscription' | 'access_grant'> | null | undefined
+): boolean {
+	if (!user) return false;
+	if (user.entitlement_active) return true;
+	if (isActiveSubscriptionStatus(user.subscription?.status)) return true;
+	return user.access_grant != null;
+}
+
+/**
+ * Show the upgrade hint only when billing is configured (plans listed) and the
+ * account is unpaid. Empty plans means billing is off and gated features stay free.
+ */
+export function shouldShowPaidUpgradeHint(
+	billingConfigured: boolean,
+	user: Pick<User, 'entitlement_active' | 'subscription' | 'access_grant'> | null | undefined
+): boolean {
+	return billingConfigured && !userHasPaidAccess(user);
 }
 
 export function isPaymentIssueSubscriptionStatus(status: string | null | undefined): boolean {

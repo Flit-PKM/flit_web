@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { apiClient, getMcpServerUrl } from '$lib/api/client';
+	import { authActions, currentUser } from '$lib/stores/auth';
 	import { confirmAction } from '$lib/stores/confirmDialog';
-	import { captureApiError } from '$lib/utils/error-handler';
+	import { shouldShowPaidUpgradeHint } from '$lib/utils/billing';
+	import { captureApiError, isPaymentRequiredError } from '$lib/utils/error-handler';
 	import { formatProfileDate } from '$lib/utils/profile';
 	import type { ConnectedApp } from '$lib/types/connect';
 	import type { SpaceRead } from '$lib/types/space';
@@ -37,6 +40,7 @@
 	let connectCodeExpiresIn = $state<number | undefined>(undefined);
 	let connectCodeLoading = $state(false);
 	let connectCodeError = $state('');
+	let connectCodeUpgrade = $state(false);
 	let connectCodeCopied = $state(false);
 
 	// MCP key create
@@ -44,6 +48,7 @@
 	let mcpKeyScope = $state<McpApiKeyScope>('read');
 	let mcpCreateLoading = $state(false);
 	let mcpCreateError = $state('');
+	let mcpCreateUpgrade = $state(false);
 	let revealedApiKey = $state('');
 	let apiKeyCopied = $state(false);
 
@@ -55,6 +60,13 @@
 	let inactiveConnectedApps = $derived.by(() => connectedApps.filter((app) => !app.is_active));
 	let mcpAccessItems = $derived.by(() => buildMcpAccessList(mcpConnections, mcpApiKeys));
 	const mcpServerUrl = getMcpServerUrl();
+
+	let billingConfigured = $state(false);
+	let billingStatusLoaded = $state(false);
+	let paidFeaturesGated = $derived(
+		billingStatusLoaded && shouldShowPaidUpgradeHint(billingConfigured, $currentUser)
+	);
+	let paidActionsDisabled = $derived(!billingStatusLoaded || paidFeaturesGated);
 
 	let showConnectionsHelp = $state(false);
 
@@ -164,17 +176,37 @@
 		}
 	}
 
+	async function loadPaidStatus() {
+		billingStatusLoaded = false;
+		try {
+			const [plans] = await Promise.all([apiClient.getBillingPlans(), authActions.refreshUser()]);
+			billingConfigured = plans.length > 0;
+		} catch (err) {
+			captureApiError(err, {
+				component: 'ConnectedAppsSection',
+				operation: 'loadBillingPlans'
+			});
+			billingConfigured = false;
+		} finally {
+			billingStatusLoaded = true;
+		}
+	}
+
 	onMount(() => {
 		void loadConnections();
+		void loadPaidStatus();
 	});
 
 	function closePanels() {
 		activePanel = 'none';
 		connectCodeError = '';
+		connectCodeUpgrade = false;
 		mcpCreateError = '';
+		mcpCreateUpgrade = false;
 	}
 
 	function openMcpCreate() {
+		if (paidActionsDisabled) return;
 		closePanels();
 		activePanel = 'mcp-create';
 		mcpKeyName = '';
@@ -184,8 +216,10 @@
 	}
 
 	async function handleConnectApp() {
+		if (paidActionsDisabled) return;
 		closePanels();
 		connectCodeError = '';
+		connectCodeUpgrade = false;
 		connectCode = '';
 		connectCodeExpiresIn = undefined;
 		connectCodeCopied = false;
@@ -200,6 +234,7 @@
 				component: 'ConnectedAppsSection',
 				operation: 'requestConnectCode'
 			});
+			connectCodeUpgrade = isPaymentRequiredError(err);
 		} finally {
 			connectCodeLoading = false;
 		}
@@ -214,6 +249,7 @@
 			setTimeout(() => (connectCodeCopied = false), 2000);
 		} catch {
 			connectCodeError = 'Could not copy to clipboard.';
+			connectCodeUpgrade = false;
 		}
 	}
 
@@ -221,6 +257,7 @@
 		connectCode = '';
 		connectCodeExpiresIn = undefined;
 		connectCodeError = '';
+		connectCodeUpgrade = false;
 		connectCodeCopied = false;
 		activePanel = 'none';
 	}
@@ -250,7 +287,10 @@
 		const name = mcpKeyName.trim();
 		if (!name) return;
 
+		if (paidActionsDisabled) return;
+
 		mcpCreateError = '';
+		mcpCreateUpgrade = false;
 		mcpCreateLoading = true;
 		try {
 			const created = await apiClient.createMcpApiKey({ name, scope: mcpKeyScope });
@@ -266,6 +306,7 @@
 				component: 'ConnectedAppsSection',
 				operation: 'createMcpApiKey'
 			});
+			mcpCreateUpgrade = isPaymentRequiredError(err);
 		} finally {
 			mcpCreateLoading = false;
 		}
@@ -280,6 +321,7 @@
 			setTimeout(() => (apiKeyCopied = false), 2000);
 		} catch {
 			mcpCreateError = 'Could not copy to clipboard.';
+			mcpCreateUpgrade = false;
 		}
 	}
 
@@ -287,6 +329,7 @@
 		revealedApiKey = '';
 		apiKeyCopied = false;
 		mcpCreateError = '';
+		mcpCreateUpgrade = false;
 		activePanel = 'none';
 	}
 
@@ -343,6 +386,24 @@
 		return `Last used ${formatProfileDate(at)}`;
 	}
 </script>
+
+{#snippet upgradeHint(message: string)}
+	<p class="card__meta">
+		{message}
+		<a href={resolve('/billing')} class="text-link">Upgrade</a>
+	</p>
+{/snippet}
+
+{#snippet paidFeatureError(message: string, upgrade: boolean)}
+	<div class="alert alert--error" role="alert">
+		<p class="alert__message">
+			{message}
+			{#if upgrade}
+				<a href={resolve('/billing')} class="text-link">Upgrade</a>
+			{/if}
+		</p>
+	</div>
+{/snippet}
 
 <div class="card">
 	<div class="cluster cluster--between cluster--align-start mb-md">
@@ -488,12 +549,15 @@
 			</section>
 
 			{#if activePanel === 'none'}
-				<div class="mt-xs">
+				<div class="mt-xs stack stack--tight">
+					{#if paidFeaturesGated}
+						{@render upgradeHint('App sync needs Flit Core.')}
+					{/if}
 					<button
 						type="button"
 						class="btn btn-primary"
 						onclick={() => void handleConnectApp()}
-						disabled={connectCodeLoading}
+						disabled={connectCodeLoading || paidActionsDisabled}
 						aria-label="Connect a native app with a pairing code"
 					>
 						{#if connectCodeLoading}
@@ -513,6 +577,9 @@
 					Connect MCP-compatible agents and tools to your notes using this server URL. Authenticate
 					with OAuth when your tool supports it, or create a Bearer token below.
 				</p>
+				{#if paidFeaturesGated}
+					{@render upgradeHint('Agent connections need Flit Core.')}
+				{/if}
 				<p class="mb-md">
 					<code class="code-inline">{mcpServerUrl}</code>
 				</p>
@@ -621,9 +688,7 @@
 			aria-label="Connection code"
 		>
 			{#if connectCodeError}
-				<div class="alert alert--error" role="alert">
-					<p class="alert__message">{connectCodeError}</p>
-				</div>
+				{@render paidFeatureError(connectCodeError, connectCodeUpgrade)}
 			{/if}
 			<p class="card__meta">Enter this code in the native app you want to connect to Flit Core.</p>
 			<div class="surface surface--secret" aria-label="Connection code">{connectCode}</div>
@@ -646,7 +711,7 @@
 					type="button"
 					class="btn"
 					onclick={handleConnectApp}
-					disabled={connectCodeLoading}
+					disabled={connectCodeLoading || paidActionsDisabled}
 					aria-label="Get new connection code"
 				>
 					Get new code
@@ -742,15 +807,13 @@
 					</div>
 				</div>
 				{#if mcpCreateError}
-					<div class="alert alert--error" role="alert">
-						<p class="alert__message">{mcpCreateError}</p>
-					</div>
+					{@render paidFeatureError(mcpCreateError, mcpCreateUpgrade)}
 				{/if}
 				<div class="cluster cluster--center">
 					<button
 						type="submit"
 						class="btn btn-primary"
-						disabled={mcpCreateLoading || !mcpKeyName.trim()}
+						disabled={mcpCreateLoading || !mcpKeyName.trim() || paidActionsDisabled}
 					>
 						{#if mcpCreateLoading}
 							Creating…
@@ -772,8 +835,8 @@
 	{/if}
 
 	{#if connectCodeError && activePanel === 'none'}
-		<div class="alert alert--error mt-sm" role="alert">
-			<p class="alert__message">{connectCodeError}</p>
+		<div class="mt-sm">
+			{@render paidFeatureError(connectCodeError, connectCodeUpgrade)}
 		</div>
 	{/if}
 
@@ -783,7 +846,7 @@
 				type="button"
 				class="btn btn-secondary"
 				onclick={openMcpCreate}
-				disabled={connectCodeLoading}
+				disabled={connectCodeLoading || paidActionsDisabled}
 				aria-label="Create an MCP Bearer token"
 			>
 				+ Request Bearer Token

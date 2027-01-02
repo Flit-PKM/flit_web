@@ -291,3 +291,10 @@ export function captureApiError(err: unknown, context?: ErrorContext): string {
 	const handledError = handleApiError(err, context);
 	return formatErrorForUser(handledError);
 }
+
+/** HTTP 402 from gated paid features (agent connections, app sync). */
+export function isPaymentRequiredError(err: unknown): boolean {
+	if (err instanceof ApiError) return err.status === 402;
+	if (err instanceof HttpError) return err.status === 402;
+	return false;
+}
