@@ -577,7 +577,9 @@
 		color: color-mix(in oklab, var(--color-ink-meta) 88%, transparent);
 	}
 
-	.note-detail__meta:not(.note-detail__meta--editing) .note-detail__meta-group .note-detail__block-title {
+	.note-detail__meta:not(.note-detail__meta--editing)
+		.note-detail__meta-group
+		.note-detail__block-title {
 		font-size: 0.6875rem;
 	}
 
