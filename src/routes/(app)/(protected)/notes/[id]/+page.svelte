@@ -707,7 +707,20 @@
 				{/if}
 			</div>
 
-			<div class="cluster cluster--tight cluster--align-start">
+			<footer class={['note-detail__meta', { 'note-detail__meta--editing': metaEditing }]}>
+				{#if !metaEditing}
+					<div class="note-detail__meta-actions">
+						<button
+							type="button"
+							class="btn-text"
+							aria-expanded={false}
+							onclick={() => (metaEditing = true)}
+						>
+							Edit
+						</button>
+					</div>
+				{/if}
+
 				<NoteTagsPanel
 					tags={currentTags}
 					{availableTags}
@@ -746,17 +759,18 @@
 							scheduleAutosave();
 						}}
 					/>
+					<div class="note-detail__meta-actions">
+						<button
+							type="button"
+							class="btn-text"
+							aria-expanded={true}
+							onclick={() => (metaEditing = false)}
+						>
+							Done
+						</button>
+					</div>
 				{/if}
-
-				<button
-					type="button"
-					class="btn-text"
-					aria-expanded={metaEditing}
-					onclick={() => (metaEditing = !metaEditing)}
-				>
-					{metaEditing ? 'Done' : 'Edit'}
-				</button>
-			</div>
+			</footer>
 		</article>
 	{/if}
 </div>
