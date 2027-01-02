@@ -63,7 +63,55 @@ export function landingHomeGraph(): Record<string, unknown> {
 				url: `${ORIGIN}/`,
 				description: LANDING_HOME_DESCRIPTION,
 				image: `${ORIGIN}/static/images/twitter_card3.png`,
-				publisher: { '@id': `${ORIGIN}/#organization` }
+				publisher: { '@id': `${ORIGIN}/#organization` },
+				offers: [
+					{
+						'@type': 'Offer',
+						name: 'Free',
+						price: '0',
+						priceCurrency: 'USD',
+						url: `${ORIGIN}/billing`,
+						description: 'Plain web access and the Android app without sync.'
+					},
+					{
+						'@type': 'Offer',
+						name: 'Flit Core',
+						price: '5.99',
+						priceCurrency: 'USD',
+						url: `${ORIGIN}/billing`,
+						description: 'Adds app sync and agent connections. Billed monthly.',
+						priceSpecification: {
+							'@type': 'UnitPriceSpecification',
+							price: '5.99',
+							priceCurrency: 'USD',
+							billingDuration: 'P1M',
+							referenceQuantity: {
+								'@type': 'QuantitativeValue',
+								value: 1,
+								unitCode: 'MON'
+							}
+						}
+					},
+					{
+						'@type': 'Offer',
+						name: 'Flit Core yearly',
+						price: '69.95',
+						priceCurrency: 'USD',
+						url: `${ORIGIN}/billing`,
+						description: 'Adds app sync and agent connections. Billed yearly.',
+						priceSpecification: {
+							'@type': 'UnitPriceSpecification',
+							price: '69.95',
+							priceCurrency: 'USD',
+							billingDuration: 'P1Y',
+							referenceQuantity: {
+								'@type': 'QuantitativeValue',
+								value: 1,
+								unitCode: 'ANN'
+							}
+						}
+					}
+				]
 			},
 			{
 				'@type': 'SoftwareApplication',

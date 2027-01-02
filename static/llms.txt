@@ -1,0 +1,31 @@
+# Flit
+
+> Shared spaces for you and your AI agents: live notes and docs that both you and your agents can read and update, with you in control.
+
+## What Flit is
+
+Flit is a shared living document. You keep notes and docs in spaces. You and the agents you connect can read and update the same live notes, and you choose which space each agent can see.
+
+## Who it is for
+
+People who work with agents such as Claude, ChatGPT, or Cursor every day, and who are tired of copying notes into chats or explaining the same context again.
+
+## How agents connect
+
+Connect Claude, ChatGPT, Cursor, or another supported agent, then pick the spaces it can access. Those connections use MCP, and they are part of the paid Flit Core plan.
+
+## Markdown
+
+Notes are stored as plain Markdown. You can import or export a space as a ZIP of Markdown files, and the notes stay Obsidian-compatible.
+
+## Pricing
+
+Free includes plain web access and the Android app without sync. Flit Core is $5.99/month or $69.95/year, and adds app sync and agent connections.
+
+## Links
+
+- [Home](https://flit-pkm.com/)
+- [Features](https://flit-pkm.com/features)
+- [About](https://flit-pkm.com/about)
+- [Billing](https://flit-pkm.com/billing)
+- [Terms](https://flit-pkm.com/terms)
