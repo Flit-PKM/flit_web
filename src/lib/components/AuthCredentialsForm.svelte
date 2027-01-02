@@ -107,7 +107,7 @@
 		offerCreateAccount = false;
 		generalError = '';
 		errors = {};
-		await goto(`${next.pathname}${next.search}${next.hash}` as Parameters<typeof goto>[0], {
+		await goto(resolve(`${next.pathname}${next.search}${next.hash}` as `/${string}`), {
 			replaceState: true,
 			keepFocus: true,
 			noScroll: true
@@ -200,7 +200,7 @@
 	{/if}
 </svelte:head>
 
-<form onsubmit={handleSubmit} novalidate>
+<form method="post" onsubmit={handleSubmit} novalidate>
 	{#if googleClientId}
 		<GoogleSignInButton
 			disabled={isSubmitting || $isLoading}
@@ -343,7 +343,7 @@
 			{#if isRegister}
 				Already have an account?
 				<a
-					href={signInHref}
+					href={resolve(signInHref as `/${string}`)}
 					data-sveltekit-noscroll
 					data-sveltekit-keepfocus
 					onclick={() => {
@@ -355,7 +355,7 @@
 			{:else}
 				Don't have an account?
 				<a
-					href={registerHref}
+					href={resolve(registerHref as `/${string}`)}
 					data-sveltekit-noscroll
 					data-sveltekit-keepfocus
 					onclick={() => {

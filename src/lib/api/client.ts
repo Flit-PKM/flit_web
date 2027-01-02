@@ -24,20 +24,17 @@ import type {
 import type { ConnectRequestCodeResponse, ConnectedApp } from '../types/connect';
 import { normalizeConnectedAppList } from '../types/connect';
 import type {
-	NoteRead,
-	NoteDetail,
-	CategoryRead,
-	NoteUpdate,
-	NoteCreate,
-	CategoryCreate,
-	RelationshipCreate,
-	RelationshipRead
-} from '../types/note';
-import type {
-	NoteLineEditRead,
-	NoteLineEditReview,
-	NoteLineEditReviewResult
-} from '../types/note-line-edit';
+	SpaceFileListItem,
+	SpaceFilePatch,
+	SpaceFileRead,
+	SpaceImportResult,
+	SpaceLinksRead,
+	SpaceRead,
+	SpaceSearchHit,
+	SpaceSuggestionRead,
+	SpaceSuggestionResult,
+	SpaceTagCount
+} from '../types/space';
 import type {
 	BillingCompleteRequest,
 	BillingCompleteResponse,
@@ -48,7 +45,6 @@ import type {
 	SubscriptionStatusResponse
 } from '../types/billing';
 import type { FeedbackCreate, FeedbackRead } from '../types/feedback';
-import type { VaultMarkdownImportResult } from '../types/vault';
 import type { McpApiKey, McpApiKeyCreate, McpApiKeyCreated, McpConnection } from '../types/mcp';
 import {
 	normalizeMcpApiKey,
@@ -109,37 +105,18 @@ function endpointWithQuery(
 
 const RETRY_SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** Extract filename from Content-Disposition header, if present. */
-function parseContentDispositionFilename(header: string | null): string | null {
-	if (!header) return null;
-	const utf8Match = header.match(/filename\*=UTF-8''([^;]+)/i);
-	if (utf8Match?.[1]) {
-		try {
-			return decodeURIComponent(utf8Match[1].trim());
-		} catch {
-			return utf8Match[1].trim();
-		}
-	}
-	const quotedMatch = header.match(/filename="([^"]+)"/i);
-	if (quotedMatch?.[1]) return quotedMatch[1];
-	const plainMatch = header.match(/filename=([^;]+)/i);
-	if (plainMatch?.[1]) return plainMatch[1].trim();
-	return null;
-}
-
 /**
- * Server origin (no /api suffix): same origin in production, else VITE_API_BASE_URL or localhost.
+ * Server origin (no /api suffix): VITE_API_BASE_URL, else production core host, else localhost.
  */
 function getServerOrigin(): string {
-	const base =
-		typeof window !== 'undefined' && import.meta.env.PROD
-			? window.location.origin
-			: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-	return base.replace(/\/$/, '');
+	const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+	if (configured) return configured.replace(/\/$/, '');
+	if (import.meta.env.PROD) return 'https://core.flit-pkm.com';
+	return 'http://localhost:8000';
 }
 
 /**
- * Resolve API base URL: same origin in production (browser), else dev env or localhost.
+ * Resolve API base URL. Production defaults to https://core.flit-pkm.com.
  * Backend is mounted at /api, so all requests go to baseUrl + endpoint (e.g. /api/auth/login-json).
  */
 function getApiBaseUrl(): string {
@@ -198,13 +175,14 @@ export class ApiClient {
 				? endpoint
 				: `${this.config.baseUrl}${endpoint}`;
 		const isFormData = options.body instanceof FormData;
+		const isRawText = typeof options.body === 'string';
 
 		const headers: Record<string, string> = {
 			...options.headers
 		};
 
-		if (!isFormData) {
-			headers['Content-Type'] = 'application/json';
+		if (!isFormData && !headers['Content-Type']) {
+			headers['Content-Type'] = isRawText ? 'text/markdown; charset=utf-8' : 'application/json';
 		}
 
 		// Add authorization header if token is available
@@ -215,6 +193,10 @@ export class ApiClient {
 		let body: BodyInit | null | undefined = options.body as BodyInit | null | undefined;
 		if (options.body && typeof options.body === 'object' && !isFormData) {
 			body = JSON.stringify(options.body);
+		}
+
+		if (isRawText) {
+			body = options.body as string;
 		}
 
 		const config: RequestInit = {
@@ -276,7 +258,9 @@ export class ApiClient {
 				let data: T;
 				const contentType = response.headers.get('content-type');
 
-				if (contentType?.includes('application/json')) {
+				if (options.responseType === 'blob') {
+					data = (await response.blob()) as T;
+				} else if (contentType?.includes('application/json')) {
 					data = await response.json();
 				} else {
 					data = (await response.text()) as T;
@@ -431,6 +415,14 @@ export class ApiClient {
 	/**
 	 * Request password reset email. POST /password-reset/request. Public.
 	 */
+	/** Newsletter signup. POST /subscriptions/. Public. */
+	async subscribeNewsletter(email: string, cfTurnstileResponse: string | null): Promise<void> {
+		await this.request('/subscriptions/', {
+			method: 'POST',
+			body: { email, cf_turnstile_response: cfTurnstileResponse }
+		});
+	}
+
 	async requestPasswordReset(
 		email: string,
 		cfTurnstileResponse?: string | null
@@ -514,6 +506,17 @@ export class ApiClient {
 		await this.request<void>(`${getMcpServerUrl()}/api-keys/${keyId}`, { method: 'DELETE' });
 	}
 
+	/** Replace allowed spaces for an MCP API key. PUT /mcp/api-keys/{id}/spaces. */
+	async updateMcpApiKeySpaces(keyId: number, spaceIds: string[]): Promise<string[]> {
+		const response = await this.request<{ space_ids?: unknown }>(
+			`${getMcpServerUrl()}/api-keys/${keyId}/spaces`,
+			{ method: 'PUT', body: { space_ids: spaceIds } }
+		);
+		return Array.isArray(response.data?.space_ids)
+			? response.data.space_ids.filter((id): id is string => typeof id === 'string')
+			: spaceIds;
+	}
+
 	/**
 	 * List active MCP OAuth sessions for the current user. GET /mcp/connections. Requires Bearer auth.
 	 */
@@ -531,6 +534,17 @@ export class ApiClient {
 		await this.request<void>(`${getMcpServerUrl()}/connections/${connectionId}`, {
 			method: 'DELETE'
 		});
+	}
+
+	/** Replace allowed spaces for an MCP OAuth connection. PUT /mcp/connections/{id}/spaces. */
+	async updateMcpConnectionSpaces(connectionId: number, spaceIds: string[]): Promise<string[]> {
+		const response = await this.request<{ space_ids?: unknown }>(
+			`${getMcpServerUrl()}/connections/${connectionId}/spaces`,
+			{ method: 'PUT', body: { space_ids: spaceIds } }
+		);
+		return Array.isArray(response.data?.space_ids)
+			? response.data.space_ids.filter((id): id is string => typeof id === 'string')
+			: spaceIds;
 	}
 
 	/**
@@ -626,223 +640,177 @@ export class ApiClient {
 		return response.data;
 	}
 
-	/**
-	 * List all notes for the authenticated user.
-	 * GET /notes. Requires Bearer auth.
-	 * @param params.skip - Number of items to skip (pagination)
-	 * @param params.limit - Maximum number of items to return
-	 * @param params.search - Search in title and content
-	 * @param params.filter - Filter by category name
-	 */
-	async getNotes(
-		params: { skip?: number; limit?: number; search?: string; filter?: string } = {}
-	): Promise<NoteRead[]> {
-		const endpoint = endpointWithQuery('/notes', params);
-		const response = await this.request<NoteRead[]>(endpoint, { method: 'GET' });
+	async listSpaces(): Promise<SpaceRead[]> {
+		const response = await this.request<SpaceRead[]>('/v1/spaces', { method: 'GET' });
 		return response.data;
 	}
 
-	/**
-	 * List all categories for the authenticated user.
-	 * GET /categories. Requires Bearer auth.
-	 */
-	async getCategories(params: { skip?: number; limit?: number } = {}): Promise<CategoryRead[]> {
-		const endpoint = endpointWithQuery('/categories', params);
-		const response = await this.request<CategoryRead[]>(endpoint, { method: 'GET' });
-		return response.data;
-	}
-
-	/**
-	 * Get a single note by ID (expanded: includes relationships and categories). Verifies ownership.
-	 * GET /notes/{note_id}. Requires Bearer auth.
-	 */
-	async getNote(noteId: number): Promise<NoteDetail> {
-		const response = await this.request<NoteDetail>(`/notes/${noteId}`, { method: 'GET' });
-		return response.data;
-	}
-
-	/**
-	 * Create a note. POST /notes. Returns the created note (201).
-	 */
-	async createNote(body: NoteCreate): Promise<NoteRead> {
-		const response = await this.request<NoteRead>('/notes', {
+	async createSpace(name: string): Promise<SpaceRead> {
+		const response = await this.request<SpaceRead>('/v1/spaces', {
 			method: 'POST',
-			body
+			body: { name }
 		});
 		return response.data;
 	}
 
-	/**
-	 * Update a note. PUT /notes/{note_id}. Verifies ownership.
-	 */
-	async updateNote(noteId: number, body: NoteUpdate): Promise<NoteRead> {
-		const response = await this.request<NoteRead>(`/notes/${noteId}`, {
-			method: 'PUT',
-			body
+	async renameSpace(spaceId: string, name: string): Promise<SpaceRead> {
+		const response = await this.request<SpaceRead>(`/v1/spaces/${spaceId}`, {
+			method: 'PATCH',
+			body: { name }
 		});
 		return response.data;
 	}
 
-	/**
-	 * List pending line-edit proposals for a note.
-	 * GET /notes/{note_id}/edits. Requires Bearer auth.
-	 */
-	async listNoteEdits(noteId: number): Promise<NoteLineEditRead[]> {
-		const response = await this.request<NoteLineEditRead[]>(`/notes/${noteId}/edits`, {
-			method: 'GET'
-		});
-		return response.data;
+	async deleteSpace(spaceId: string): Promise<void> {
+		await this.request<void>(`/v1/spaces/${spaceId}`, { method: 'DELETE' });
 	}
 
-	/**
-	 * Accept or reject a pending line edit (MCP proposals).
-	 * POST /notes/{note_id}/edits/review. Requires Bearer auth.
-	 */
-	async reviewNoteEdit(
-		noteId: number,
-		body: NoteLineEditReview
-	): Promise<NoteLineEditReviewResult> {
-		const response = await this.request<NoteLineEditReviewResult>(
-			`/notes/${noteId}/edits/review`,
-			{
-				method: 'POST',
-				body
-			}
-		);
-		return response.data;
-	}
-
-	/**
-	 * Delete a note. DELETE /notes/{note_id}. Verifies ownership.
-	 */
-	async deleteNote(noteId: number): Promise<void> {
-		await this.request<void>(`/notes/${noteId}`, {
-			method: 'DELETE'
-		});
-	}
-
-	/**
-	 * Create a category. POST /categories.
-	 */
-	async createCategory(body: CategoryCreate): Promise<CategoryRead> {
-		const response = await this.request<CategoryRead>('/categories', {
-			method: 'POST',
-			body
-		});
-		return response.data;
-	}
-
-	/**
-	 * Delete a category. DELETE /categories/{category_id}.
-	 */
-	async deleteCategory(categoryId: number): Promise<void> {
-		await this.request<void>(`/categories/${categoryId}`, {
-			method: 'DELETE'
-		});
-	}
-
-	/**
-	 * Create a relationship between two notes. POST /relationships.
-	 */
-	async createRelationship(body: RelationshipCreate): Promise<RelationshipRead> {
-		const response = await this.request<RelationshipRead>('/relationships', {
-			method: 'POST',
-			body
-		});
-		return response.data;
-	}
-
-	/**
-	 * Delete a relationship. DELETE /relationships/{note_a_id}/{note_b_id}.
-	 */
-	async deleteRelationship(noteAId: number, noteBId: number): Promise<void> {
-		await this.request<void>(`/relationships/${noteAId}/${noteBId}`, {
-			method: 'DELETE'
-		});
-	}
-
-	/**
-	 * Add a category to a note. POST /note-categories.
-	 */
-	async addCategoryToNote(noteId: number, categoryId: number): Promise<void> {
-		await this.request<void>('/note-categories', {
-			method: 'POST',
-			body: { note_id: noteId, category_id: categoryId }
-		});
-	}
-
-	/**
-	 * Remove a category from a note. DELETE /note-categories/{note_id}/{category_id}.
-	 */
-	async removeCategoryFromNote(noteId: number, categoryId: number): Promise<void> {
-		await this.request<void>(`/note-categories/${noteId}/${categoryId}`, {
-			method: 'DELETE'
-		});
-	}
-
-	/**
-	 * Export the authenticated user's markdown vault as a ZIP archive.
-	 * GET /vault/markdown-export. Requires Bearer auth.
-	 */
-	async exportMarkdownVault(): Promise<{ blob: Blob; filename: string }> {
-		const url = `${this.config.baseUrl}/vault/markdown-export`;
-		const headers: Record<string, string> = {};
-		if (this.token) {
-			headers['Authorization'] = `Bearer ${this.token}`;
-		}
-
-		const controller = new AbortController();
-		const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
-
-		try {
-			const response = await fetch(url, {
-				method: 'GET',
-				headers,
-				signal: controller.signal
-			});
-
-			if (response.status === 401) {
-				this.clearToken();
-				if (typeof window !== 'undefined') {
-					window.dispatchEvent(new CustomEvent('auth:expired'));
-				}
-				throw new HttpError('Authentication required', response.status);
-			}
-
-			if (!response.ok) {
-				let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
-				try {
-					const errorData: { detail?: unknown } = await response.json();
-					errorMessage = formatApiDetail(errorData.detail, errorMessage);
-				} catch {
-					// use default message
-				}
-				throw new HttpError(errorMessage, response.status);
-			}
-
-			const blob = await response.blob();
-			const filename =
-				parseContentDispositionFilename(response.headers.get('content-disposition')) ??
-				'flit-vault-export.zip';
-			return { blob, filename };
-		} finally {
-			clearTimeout(timeoutId);
-		}
-	}
-
-	/**
-	 * Import a markdown vault ZIP archive.
-	 * POST /vault/markdown-import (multipart/form-data, field: file). Requires Bearer auth.
-	 */
-	async importMarkdownVault(file: File): Promise<VaultMarkdownImportResult> {
+	async importSpace(spaceId: string, file: File): Promise<SpaceImportResult> {
 		const formData = new FormData();
 		formData.append('file', file);
-		const response = await this.request<VaultMarkdownImportResult>('/vault/markdown-import', {
+		const response = await this.request<SpaceImportResult>(`/v1/spaces/${spaceId}/import`, {
 			method: 'POST',
 			body: formData
 		});
 		return response.data;
 	}
+
+	async exportSpace(spaceId: string): Promise<Blob> {
+		const response = await this.request<Blob>(`/v1/spaces/${spaceId}/export`, {
+			method: 'GET',
+			responseType: 'blob',
+			timeout: 60_000
+		});
+		return response.data;
+	}
+
+	async listFiles(
+		params: { space_id?: string; tag?: string; pinned?: boolean } = {}
+	): Promise<SpaceFileListItem[]> {
+		const endpoint = endpointWithQuery('/v1/files', params);
+		const response = await this.request<SpaceFileListItem[]>(endpoint, { method: 'GET' });
+		return response.data.map(normalizeFileListItem);
+	}
+
+	async createFile(
+		path: string,
+		content: string,
+		spaceId?: string,
+		follows?: string
+	): Promise<SpaceFileRead> {
+		const endpoint = endpointWithQuery('/v1/files', { path, space_id: spaceId, follows });
+		const response = await this.request<SpaceFileRead>(endpoint, {
+			method: 'POST',
+			body: content
+		});
+		return normalizeFileRead(response.data);
+	}
+
+	async getFile(fileId: string): Promise<SpaceFileRead> {
+		const response = await this.request<SpaceFileRead>(`/v1/files/${fileId}`, { method: 'GET' });
+		return normalizeFileRead(response.data);
+	}
+
+	async putFile(fileId: string, content: string, baseSha256?: string): Promise<SpaceFileRead> {
+		const endpoint = endpointWithQuery(`/v1/files/${fileId}`, { base_sha256: baseSha256 });
+		const response = await this.request<SpaceFileRead>(endpoint, {
+			method: 'PUT',
+			body: content
+		});
+		return normalizeFileRead(response.data);
+	}
+
+	async patchFile(fileId: string, body: SpaceFilePatch): Promise<SpaceFileRead> {
+		const response = await this.request<SpaceFileRead>(`/v1/files/${fileId}`, {
+			method: 'PATCH',
+			body
+		});
+		return normalizeFileRead(response.data);
+	}
+
+	async deleteFile(fileId: string): Promise<void> {
+		await this.request<void>(`/v1/files/${fileId}`, { method: 'DELETE' });
+	}
+
+	async getFileLinks(fileId: string): Promise<SpaceLinksRead> {
+		const response = await this.request<SpaceLinksRead>(`/v1/files/${fileId}/links`, {
+			method: 'GET'
+		});
+		return response.data;
+	}
+
+	async listSuggestions(fileId: string): Promise<SpaceSuggestionRead[]> {
+		const response = await this.request<SpaceSuggestionRead[]>(`/v1/files/${fileId}/suggestions`, {
+			method: 'GET'
+		});
+		return response.data;
+	}
+
+	async searchFiles(q: string, spaceId?: string, tag?: string): Promise<SpaceSearchHit[]> {
+		const endpoint = endpointWithQuery('/v1/search', { q, space_id: spaceId, tag });
+		const response = await this.request<SpaceSearchHit[]>(endpoint, { method: 'GET' });
+		return response.data.map((hit) => ({
+			...hit,
+			tags: Array.isArray(hit.tags) ? hit.tags : []
+		}));
+	}
+
+	async acceptSuggestion(suggestionId: string): Promise<SpaceSuggestionResult> {
+		const response = await this.request<SpaceSuggestionResult>(
+			`/v1/suggestions/${suggestionId}/accept`,
+			{ method: 'POST' }
+		);
+		return response.data;
+	}
+
+	async rejectSuggestion(suggestionId: string): Promise<SpaceSuggestionResult> {
+		const response = await this.request<SpaceSuggestionResult>(
+			`/v1/suggestions/${suggestionId}/reject`,
+			{ method: 'POST' }
+		);
+		return response.data;
+	}
+
+	async listTags(spaceId?: string): Promise<SpaceTagCount[]> {
+		const endpoint = endpointWithQuery('/v1/tags', { space_id: spaceId });
+		const response = await this.request<SpaceTagCount[]>(endpoint, { method: 'GET' });
+		return response.data;
+	}
+
+	async renameTag(tag: string, name: string, spaceId?: string): Promise<SpaceTagCount> {
+		const endpoint = endpointWithQuery(`/v1/tags/${encodeTagPath(tag)}`, { space_id: spaceId });
+		const response = await this.request<SpaceTagCount>(endpoint, {
+			method: 'PATCH',
+			body: { name }
+		});
+		return response.data;
+	}
+
+	async deleteTag(tag: string, spaceId?: string): Promise<void> {
+		const endpoint = endpointWithQuery(`/v1/tags/${encodeTagPath(tag)}`, { space_id: spaceId });
+		await this.request<void>(endpoint, { method: 'DELETE' });
+	}
+}
+
+function encodeTagPath(tag: string): string {
+	return tag
+		.split('/')
+		.map((part) => encodeURIComponent(part))
+		.join('/');
+}
+
+function normalizeFileListItem(item: SpaceFileListItem): SpaceFileListItem {
+	return {
+		...item,
+		pinned: item.pinned === true,
+		color: item.color ?? null,
+		updated_at: item.updated_at ?? '',
+		tags: Array.isArray(item.tags) ? item.tags : []
+	};
+}
+
+function normalizeFileRead(item: SpaceFileRead): SpaceFileRead {
+	return { ...normalizeFileListItem(item), content: item.content ?? '' };
 }
 
 /**

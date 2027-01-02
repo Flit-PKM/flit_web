@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { NoteRead } from '$lib/types/note';
+	import type { SpaceSearchHit } from '$lib/types/space';
 
 	let {
 		open = false,
@@ -15,12 +15,12 @@
 	}: {
 		open?: boolean;
 		query?: string;
-		results?: NoteRead[];
+		results?: SpaceSearchHit[];
 		loading?: boolean;
 		error?: string;
 		inputEl?: HTMLInputElement | null;
 		onQueryChange: (value: string) => void;
-		onSelect: (note: NoteRead) => void;
+		onSelect: (note: SpaceSearchHit) => void;
 		onClose: () => void;
 		onKeydown: (e: KeyboardEvent) => void;
 	} = $props();
@@ -56,7 +56,7 @@
 					<p class="card__empty">{query.trim() ? 'No notes found.' : 'Type to search.'}</p>
 				{:else}
 					<ul class="list-plain stack stack--tight">
-						{#each results as n (n.id)}
+						{#each results as n (n.file_id)}
 							<li>
 								<button
 									type="button"
@@ -64,7 +64,7 @@
 									class="btn btn-secondary btn--start w-full"
 								>
 									<span>{n.title}</span>
-									<span class="card__meta">#{n.id}</span>
+									<span class="card__meta">{n.path}</span>
 								</button>
 							</li>
 						{/each}

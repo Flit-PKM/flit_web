@@ -11,14 +11,14 @@ Pure helpers and shared trust-boundary logic: auth validation, errors, billing s
 | Auth / forms  | `auth.ts`, `auth-forms.ts`, `validation.ts`                             |
 | Errors        | `error-handler.ts` (`captureApiError`, `handleApiError`, `errorLogger`) |
 | Billing / nav | `billing-selection.ts`, `billing.ts`, `navigation.ts`                   |
-| Notes         | `markdown.ts`, `note-*.ts`, `debounce.ts`                               |
+| Notes         | `frontmatter.ts`, `space-path.ts`, `note-*.ts`, `debounce.ts`           |
 | SEO           | `seo.ts`                                                                |
 
 ## Invariants
 
 - Log once via `handleApiError` / `captureApiError` — do not re-log already-handled `AppError`
 - JWT decode via `decodeJwtPayload` (base64url), never raw `atob` alone
-- `{@html}` only after `markdownToSafeHtml` or `escapeJsonLd`
+- `{@html}` only after `escapeJsonLd`
 - `loginRateLimiter` is UX-only (in-memory)
 
 ## Prefer / avoid

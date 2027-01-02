@@ -146,4 +146,184 @@ describe('ApiClient', () => {
 		expect(url).toContain('/auth/logout');
 		window.removeEventListener('auth:expired', expired);
 	});
+
+	it('lists files from /v1/files and normalizes tags', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(
+				JSON.stringify([
+					{
+						id: '01FILE',
+						space_id: '01SPACE',
+						path: 'Note.md',
+						content_sha256: 'abc',
+						rev: 1,
+						byte_size: 4,
+						pinned: true,
+						color: 120,
+						updated_at: '2027-01-01T00:00:00Z',
+						tags: ['alpha']
+					}
+				]),
+				{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			)
+		);
+
+		const files = await client.listFiles({ tag: 'alpha', pinned: true });
+		expect(files[0]?.tags).toEqual(['alpha']);
+		expect(files[0]?.pinned).toBe(true);
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/v1/files?');
+		expect(url).toContain('tag=alpha');
+		expect(url).toContain('pinned=true');
+	});
+
+	it('creates a file with a raw markdown body', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(
+				JSON.stringify({
+					id: '01FILE',
+					space_id: '01SPACE',
+					path: 'New note.md',
+					content_sha256: 'abc',
+					rev: 1,
+					byte_size: 4,
+					pinned: false,
+					color: null,
+					updated_at: '2027-01-01T00:00:00Z',
+					tags: [],
+					content: 'Note Content'
+				}),
+				{ status: 201, headers: { 'Content-Type': 'application/json' } }
+			)
+		);
+
+		await client.createFile('New note.md', 'Note Content');
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/v1/files?');
+		expect(url).toContain('path=New+note.md');
+		const init = fetchMock.mock.calls[0][1] as RequestInit;
+		expect(init.method).toBe('POST');
+		expect(init.body).toBe('Note Content');
+		expect((init.headers as Record<string, string>)['Content-Type']).toContain('text/markdown');
+	});
+
+	it('creates a follow-up note with follows on POST /v1/files', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(
+				JSON.stringify({
+					id: '01NEXT',
+					space_id: '01SPACE',
+					path: 'New note.md',
+					content_sha256: 'abc',
+					rev: 1,
+					byte_size: 4,
+					pinned: false,
+					color: null,
+					updated_at: '2027-01-01T00:00:00Z',
+					tags: [],
+					content: 'Note Content'
+				}),
+				{ status: 201, headers: { 'Content-Type': 'application/json' } }
+			)
+		);
+
+		await client.createFile('New note.md', 'Note Content', undefined, '01FILE');
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/v1/files?');
+		expect(url).toContain('follows=01FILE');
+		expect(url).not.toContain('/append');
+	});
+
+	it('lists spaces from /v1/spaces', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(
+				JSON.stringify([{ id: '01SPACE', name: 'Notes', last_seq: 0, created_at: '' }]),
+				{
+					status: 200,
+					headers: { 'Content-Type': 'application/json' }
+				}
+			)
+		);
+		const spaces = await client.listSpaces();
+		expect(spaces[0]?.name).toBe('Notes');
+		expect(fetchMock.mock.calls[0][0] as string).toContain('/v1/spaces');
+	});
+
+	it('replaces MCP API key spaces with PUT', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(JSON.stringify({ space_ids: ['01SPACE'] }), {
+				status: 200,
+				headers: { 'Content-Type': 'application/json' }
+			})
+		);
+		const saved = await client.updateMcpApiKeySpaces(7, ['01SPACE']);
+		expect(saved).toEqual(['01SPACE']);
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/mcp/api-keys/7/spaces');
+		const init = fetchMock.mock.calls[0][1] as RequestInit;
+		expect(init.method).toBe('PUT');
+		expect(init.body).toBe(JSON.stringify({ space_ids: ['01SPACE'] }));
+	});
+
+	it('posts newsletter signups to /subscriptions/', async () => {
+		fetchMock.mockResolvedValue(new Response(null, { status: 201 }));
+		await client.subscribeNewsletter('a@example.com', 'token');
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/subscriptions/');
+		const init = fetchMock.mock.calls[0][1] as RequestInit;
+		expect(init.method).toBe('POST');
+		expect(init.body).toBe(
+			JSON.stringify({ email: 'a@example.com', cf_turnstile_response: 'token' })
+		);
+	});
+
+	it('encodes slash tags in tag manager paths', async () => {
+		fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+		await client.deleteTag('project/flit');
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/v1/tags/project/flit');
+	});
+
+	it('passes the tag filter to search', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(
+				JSON.stringify([
+					{
+						file_id: '01FILE',
+						space_id: '01SPACE',
+						space_name: 'Notes',
+						path: 'Hello.md',
+						content_sha256: 'sha',
+						title: 'Hello',
+						tags: ['alpha']
+					}
+				]),
+				{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			)
+		);
+		const hits = await client.searchFiles('hello', '01SPACE', 'alpha');
+		expect(hits[0]?.tags).toEqual(['alpha']);
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/v1/search?');
+		expect(url).toContain('q=hello');
+		expect(url).toContain('space_id=01SPACE');
+		expect(url).toContain('tag=alpha');
+	});
+
+	it('downloads a space export zip with the auth header', async () => {
+		client.setToken('tok_abc');
+		fetchMock.mockResolvedValue(
+			new Response(new Blob(['zip-bytes']), {
+				status: 200,
+				headers: { 'Content-Type': 'application/zip' }
+			})
+		);
+		const blob = await client.exportSpace('01SPACE');
+		expect(blob).toBeInstanceOf(Blob);
+		expect(blob.size).toBeGreaterThan(0);
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/v1/spaces/01SPACE/export');
+		const init = fetchMock.mock.calls[0][1] as RequestInit;
+		expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer tok_abc');
+	});
 });

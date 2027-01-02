@@ -1,0 +1,30 @@
+when:
+  event: [push, pull_request]
+  branch: [main]
+
+steps:
+  validate:
+    image: node:22-alpine
+    commands:
+      - npm ci
+      - npm run check
+      - npm run lint
+      - npm run test:run
+
+  build:
+    image: node:22-alpine
+    commands:
+      - npm ci
+      - npm run build
+    environment:
+      VITE_SITE_ORIGIN: https://flit-pkm.com
+      VITE_API_BASE_URL: https://core.flit-pkm.com
+
+  deploy:
+    image: alpine:3.21
+    volumes:
+      - /var/www/flit_landing:/target
+    commands:
+      - apk add --no-cache rsync
+      - rsync -av --delete --exclude=blog/ build/ /target/
+      - echo "Deployed at $(date -u)"

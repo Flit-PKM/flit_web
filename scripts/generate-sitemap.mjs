@@ -5,14 +5,20 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 
-const origin = (process.env.VITE_SITE_ORIGIN || 'https://core.flit-pkm.com').replace(/\/$/, '');
+const origin = (process.env.VITE_SITE_ORIGIN || 'https://flit-pkm.com').replace(/\/$/, '');
 
 /** @type {{ path: string; file: string; changefreq: string }[]} */
 const routes = [
-	{ path: '/', file: 'src/routes/+page.svelte', changefreq: 'weekly' },
-	{ path: '/about', file: 'src/routes/about/+page.svelte', changefreq: 'monthly' },
-	{ path: '/terms', file: 'src/routes/terms/+page.svelte', changefreq: 'monthly' },
-	{ path: '/billing', file: 'src/routes/billing/+page.svelte', changefreq: 'monthly' }
+	{ path: '/', file: 'src/routes/(marketing)/+page.svelte', changefreq: 'weekly' },
+	{
+		path: '/features',
+		file: 'src/routes/(marketing)/features/+page.svelte',
+		changefreq: 'monthly'
+	},
+	{ path: '/about', file: 'src/routes/(marketing)/about/+page.svelte', changefreq: 'monthly' },
+	{ path: '/apps', file: 'src/routes/(marketing)/apps/+page.svelte', changefreq: 'monthly' },
+	{ path: '/terms', file: 'src/routes/(app)/terms/+page.svelte', changefreq: 'monthly' },
+	{ path: '/billing', file: 'src/routes/(app)/billing/+page.svelte', changefreq: 'monthly' }
 ];
 
 function lastModFor(file) {

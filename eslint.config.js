@@ -35,16 +35,12 @@ export default defineConfig(
 	},
 	// Sanitized {@html} sinks (markdownToSafeHtml / escapeJsonLd)
 	{
-		files: [
-			'**/notes/**/+page.svelte',
-			'src/lib/components/notes/NoteListCard.svelte',
-			'src/lib/components/JsonLd.svelte'
-		],
+		files: ['src/lib/components/JsonLd.svelte'],
 		rules: { 'svelte/no-at-html-tags': 'off' }
 	},
 	// SvelteMap/SvelteSet need $state for assignment updates to trigger reactivity
 	{
-		files: ['src/routes/(protected)/notes/**/+page.svelte'],
+		files: ['src/routes/(app)/(protected)/notes/**/+page.svelte'],
 		rules: { 'svelte/no-unnecessary-state-wrap': 'off' }
 	},
 	{

@@ -1,22 +1,24 @@
 <script lang="ts">
-	import type { NoteRead } from '$lib/types/note';
+	import type { SpaceFileListItem } from '$lib/types/space';
 
 	let {
 		note,
+		title,
 		isOpen = false,
 		isPinning = false,
-		isAppending = false,
+		isFollowUp = false,
 		onTogglePin,
-		onAppend,
+		onFollowUp,
 		onDelete,
 		onClose
 	}: {
-		note: NoteRead;
+		note: SpaceFileListItem;
+		title: string;
 		isOpen?: boolean;
 		isPinning?: boolean;
-		isAppending?: boolean;
+		isFollowUp?: boolean;
 		onTogglePin: () => void;
-		onAppend: () => void;
+		onFollowUp: () => void;
 		onDelete: () => void;
 		onClose: () => void;
 	} = $props();
@@ -50,7 +52,7 @@
 		id={`note-options-${note.id}`}
 		class="note-list__options-menu"
 		role="menu"
-		aria-label={`Actions for ${note.title}`}
+		aria-label={`Actions for ${title}`}
 	>
 		<button
 			type="button"
@@ -71,14 +73,14 @@
 			class="note-list__menu-item"
 			role="menuitem"
 			tabindex={menuIndex === 1 ? 0 : -1}
-			disabled={isAppending}
+			disabled={isFollowUp}
 			onclick={(e) => {
 				e.preventDefault();
 				e.stopPropagation();
-				onAppend();
+				onFollowUp();
 			}}
 		>
-			Append
+			Follow-up
 		</button>
 		<button
 			type="button"

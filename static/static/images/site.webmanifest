@@ -1,0 +1,18 @@
+{
+  "name": "Flit - Personal Knowledge Management",
+  "short_name": "Flit",
+  "description": "Flit is a comprehensive Note Taking and Personal Knowledge Management (PKM) ecosystem providing private and secure knowledge management for individuals.",
+  "start_url": "https://flit-pkm.com/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0092f4",
+  "icons": [
+    {
+      "src": "flit_core_logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

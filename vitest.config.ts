@@ -20,8 +20,7 @@ export default defineConfig({
 			exclude: [
 				'src/lib/**/*.test.ts',
 				'src/lib/stores/confirmDialog.ts',
-				'src/lib/stores/theme.ts',
-				'src/lib/utils/markdown-preview-cache.ts'
+				'src/lib/stores/theme.ts'
 			],
 			thresholds: {
 				lines: 65,

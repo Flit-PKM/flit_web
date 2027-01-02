@@ -5,9 +5,11 @@
 	import { captureApiError } from '$lib/utils/error-handler';
 	import { formatProfileDate } from '$lib/utils/profile';
 	import type { ConnectedApp } from '$lib/types/connect';
+	import type { SpaceRead } from '$lib/types/space';
 	import {
 		buildMcpAccessList,
 		normalizeMcpApiKey,
+		type McpAccessItem,
 		type McpApiKey,
 		type McpApiKeyScope,
 		type McpConnection
@@ -18,7 +20,11 @@
 	let connectedApps = $state<ConnectedApp[]>([]);
 	let mcpConnections = $state<McpConnection[]>([]);
 	let mcpApiKeys = $state<McpApiKey[]>([]);
+	let spaces = $state<SpaceRead[]>([]);
 	let listLoading = $state(true);
+	let spacesError = $state('');
+	let spaceGrantError = $state('');
+	let savingSpaceGrant = $state<string | null>(null);
 	let connectedAppsError = $state('');
 	let mcpConnectionsError = $state('');
 	let mcpApiKeysError = $state('');
@@ -66,10 +72,14 @@
 		mcpConnectionsError = '';
 		mcpApiKeysError = '';
 
-		const [appsResult, connectionsResult, keysResult] = await Promise.allSettled([
+		spacesError = '';
+		spaceGrantError = '';
+
+		const [appsResult, connectionsResult, keysResult, spacesResult] = await Promise.allSettled([
 			apiClient.getConnectedApps(),
 			apiClient.getMcpConnections(),
-			apiClient.getMcpApiKeys()
+			apiClient.getMcpApiKeys(),
+			apiClient.listSpaces()
 		]);
 
 		if (appsResult.status === 'fulfilled') {
@@ -99,7 +109,59 @@
 			});
 		}
 
+		if (spacesResult.status === 'fulfilled') {
+			spaces = spacesResult.value;
+		} else {
+			spacesError = captureApiError(spacesResult.reason, {
+				component: 'ConnectedAppsSection',
+				operation: 'listSpaces'
+			});
+		}
+
 		listLoading = false;
+	}
+
+	function agentGrantKey(item: McpAccessItem): string {
+		return item.kind === 'oauth' ? `oauth-${item.connection.id}` : `bearer-${item.key.id}`;
+	}
+
+	function agentSpaceIds(item: McpAccessItem): string[] {
+		return item.kind === 'oauth' ? item.connection.space_ids : item.key.space_ids;
+	}
+
+	async function toggleAgentSpace(item: McpAccessItem, spaceId: string, allowed: boolean) {
+		const grantKey = agentGrantKey(item);
+		if (savingSpaceGrant != null) return;
+		const current = agentSpaceIds(item);
+		const next = allowed
+			? current.includes(spaceId)
+				? current
+				: [...current, spaceId]
+			: current.filter((id) => id !== spaceId);
+		savingSpaceGrant = grantKey;
+		spaceGrantError = '';
+		try {
+			const saved =
+				item.kind === 'oauth'
+					? await apiClient.updateMcpConnectionSpaces(item.connection.id, next)
+					: await apiClient.updateMcpApiKeySpaces(item.key.id, next);
+			if (item.kind === 'oauth') {
+				mcpConnections = mcpConnections.map((connection) =>
+					connection.id === item.connection.id ? { ...connection, space_ids: saved } : connection
+				);
+			} else {
+				mcpApiKeys = mcpApiKeys.map((key) =>
+					key.id === item.key.id ? { ...key, space_ids: saved } : key
+				);
+			}
+		} catch (err) {
+			spaceGrantError = captureApiError(err, {
+				component: 'ConnectedAppsSection',
+				operation: item.kind === 'oauth' ? 'updateMcpConnectionSpaces' : 'updateMcpApiKeySpaces'
+			});
+		} finally {
+			savingSpaceGrant = null;
+		}
 	}
 
 	onMount(() => {
@@ -454,6 +516,12 @@
 				<p class="mb-md">
 					<code class="code-inline">{mcpServerUrl}</code>
 				</p>
+				{#if spacesError}
+					<p class="form-group__error" role="alert">{spacesError}</p>
+				{/if}
+				{#if spaceGrantError}
+					<p class="form-group__error" role="alert">{spaceGrantError}</p>
+				{/if}
 				{#if mcpAccessItems.length > 0}
 					<ul class="stack stack--tight list-plain">
 						{#each mcpAccessItems as item, index (item.kind === 'oauth' ? `oauth-${item.connection.id}-${index}` : `bearer-${item.key.id}-${index}`)}
@@ -477,6 +545,25 @@
 												item.key.last_used_at
 											)}
 										</p>
+									{/if}
+									{#if spaces.length > 0}
+										<p class="card__label">Allowed spaces</p>
+										<div class="cluster cluster--tight">
+											{#each spaces as space (space.id)}
+												<label class="cluster cluster--tight">
+													<input
+														type="checkbox"
+														checked={agentSpaceIds(item).includes(space.id)}
+														disabled={savingSpaceGrant != null}
+														onchange={(event) =>
+															void toggleAgentSpace(item, space.id, event.currentTarget.checked)}
+													/>
+													{space.name}
+												</label>
+											{/each}
+										</div>
+									{:else if !spacesError}
+										<p class="card__meta">No spaces yet.</p>
 									{/if}
 								</div>
 								<div class="stack stack--tight stack--end shrink-0">
@@ -631,7 +718,7 @@
 							/>
 							<div class="radio-card__content">
 								<span class="radio-card__title">Read only</span>
-								<p class="muted">List and read notes, categories, and relationships</p>
+								<p class="muted">List and read notes, tags, and relationships</p>
 							</div>
 						</label>
 						<label

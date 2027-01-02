@@ -13,7 +13,14 @@ export const OG_IMAGE_PATH = '/Twitter_card3.png';
 export const NOINDEX_ROBOTS = 'noindex, nofollow';
 
 /** Crawlable marketing routes included in sitemap.xml. */
-export const INDEXABLE_ROUTES = ['/', '/about', '/terms', '/billing'] as const;
+export const INDEXABLE_ROUTES = [
+	'/',
+	'/features',
+	'/about',
+	'/apps',
+	'/terms',
+	'/billing'
+] as const;
 
 export function escapeJsonLd(value: unknown): string {
 	return JSON.stringify(value).replace(/</g, '\\u003c');
@@ -21,7 +28,9 @@ export function escapeJsonLd(value: unknown): string {
 
 export function getSiteOrigin(pageOrigin: string): string {
 	const configured = (import.meta.env.VITE_SITE_ORIGIN as string | undefined)?.trim();
-	return (configured || pageOrigin).replace(/\/$/, '');
+	if (configured) return configured.replace(/\/$/, '');
+	if (import.meta.env.PROD) return 'https://flit-pkm.com';
+	return pageOrigin.replace(/\/$/, '');
 }
 
 export function buildCanonicalUrl(origin: string, pathname: string): string {
