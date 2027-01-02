@@ -233,6 +233,7 @@ export interface RequestOptions {
 	timeout?: number;
 	/** Skip `auth:expired` on 401 (logout revoke; still clears the in-memory token). */
 	skipAuthExpired?: boolean;
+	responseType?: 'blob';
 }
 
 /**

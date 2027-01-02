@@ -67,6 +67,7 @@ export interface SpaceSearchHit {
 	path: string;
 	content_sha256: string;
 	title: string;
+	tags: string[];
 }
 
 export interface SpaceImportResult {

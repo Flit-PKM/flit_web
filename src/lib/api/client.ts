@@ -258,7 +258,9 @@ export class ApiClient {
 				let data: T;
 				const contentType = response.headers.get('content-type');
 
-				if (contentType?.includes('application/json')) {
+				if (options.responseType === 'blob') {
+					data = (await response.blob()) as T;
+				} else if (contentType?.includes('application/json')) {
 					data = await response.json();
 				} else {
 					data = (await response.text()) as T;
@@ -673,6 +675,15 @@ export class ApiClient {
 		return response.data;
 	}
 
+	async exportSpace(spaceId: string): Promise<Blob> {
+		const response = await this.request<Blob>(`/v1/spaces/${spaceId}/export`, {
+			method: 'GET',
+			responseType: 'blob',
+			timeout: 60_000
+		});
+		return response.data;
+	}
+
 	async listFiles(
 		params: { space_id?: string; tag?: string; pinned?: boolean } = {}
 	): Promise<SpaceFileListItem[]> {
@@ -735,10 +746,13 @@ export class ApiClient {
 		return response.data;
 	}
 
-	async searchFiles(q: string, spaceId?: string): Promise<SpaceSearchHit[]> {
-		const endpoint = endpointWithQuery('/v1/search', { q, space_id: spaceId });
+	async searchFiles(q: string, spaceId?: string, tag?: string): Promise<SpaceSearchHit[]> {
+		const endpoint = endpointWithQuery('/v1/search', { q, space_id: spaceId, tag });
 		const response = await this.request<SpaceSearchHit[]>(endpoint, { method: 'GET' });
-		return response.data;
+		return response.data.map((hit) => ({
+			...hit,
+			tags: Array.isArray(hit.tags) ? hit.tags : []
+		}));
 	}
 
 	async acceptSuggestion(suggestionId: string): Promise<SpaceSuggestionResult> {

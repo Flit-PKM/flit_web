@@ -13,6 +13,7 @@
 	import { debounceTrailing } from '$lib/utils/debounce';
 	import { confirmAction } from '$lib/stores/confirmDialog';
 	import { createNoteAndNavigate } from '$lib/utils/note-create';
+	import { notesMatchingSearchHits } from '$lib/utils/note-list';
 	import { stemOf } from '$lib/utils/space-path';
 	import SeoHead from '$lib/components/SeoHead.svelte';
 	import type { SpaceFileListItem, SpaceRead, SpaceTagCount } from '$lib/types/space';
@@ -76,9 +77,12 @@
 			});
 			let next = listed;
 			if (searchQuery.trim()) {
-				const hits = await apiClient.searchFiles(searchQuery.trim(), selectedSpace || undefined);
-				const ids = new Set(hits.map((hit) => hit.file_id));
-				next = listed.filter((note) => ids.has(note.id));
+				const hits = await apiClient.searchFiles(
+					searchQuery.trim(),
+					selectedSpace || undefined,
+					selectedTag || undefined
+				);
+				next = notesMatchingSearchHits(listed, hits);
 			}
 			if (currentGeneration !== loadGeneration) return;
 			notes = next;

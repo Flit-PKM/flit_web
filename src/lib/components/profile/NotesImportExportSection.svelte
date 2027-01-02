@@ -13,6 +13,8 @@
 	let spaceImportSuccess = $state('');
 	let spaceImportDragging = $state(false);
 	let spaceImportInputEl = $state<HTMLInputElement | null>(null);
+	let exportingSpaceId = $state<string | null>(null);
+	let spaceExportError = $state('');
 
 	onMount(() => {
 		void apiClient
@@ -71,11 +73,59 @@
 			spaceImportLoading = false;
 		}
 	}
+
+	function zipName(spaceName: string): string {
+		return `${spaceName.replace(/[/\\]/g, '-')}.zip`;
+	}
+
+	async function exportSpace(space: SpaceRead) {
+		spaceExportError = '';
+		exportingSpaceId = space.id;
+		try {
+			const blob = await apiClient.exportSpace(space.id);
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = zipName(space.name);
+			link.click();
+			URL.revokeObjectURL(url);
+		} catch (err) {
+			spaceExportError = captureApiError(err, {
+				component: 'Profile',
+				operation: 'exportSpace'
+			});
+		} finally {
+			exportingSpaceId = null;
+		}
+	}
 </script>
 
 <div class="card">
-	<h2>Import</h2>
-	<p class="card__meta">Import an old Flit export ZIP into a space.</p>
+	<h2>Import and export</h2>
+	<p class="card__meta">
+		Import an old Flit export ZIP into a space, or download a space as a ZIP.
+	</p>
+
+	{#if spaceExportError}
+		<p class="form-group__error" role="alert">{spaceExportError}</p>
+	{/if}
+	{#if spaces.length > 0}
+		<ul class="list-plain stack stack--tight">
+			{#each spaces as space (space.id)}
+				<li class="cluster cluster--between">
+					<span>{space.name}</span>
+					<button
+						type="button"
+						class="btn btn-secondary"
+						disabled={exportingSpaceId != null}
+						onclick={() => void exportSpace(space)}
+					>
+						{exportingSpaceId === space.id ? 'Exporting…' : 'Export'}
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 
 	{#if spaceImportError}
 		<p class="form-group__error" role="alert">{spaceImportError}</p>

@@ -283,4 +283,47 @@ describe('ApiClient', () => {
 		const url = fetchMock.mock.calls[0][0] as string;
 		expect(url).toContain('/v1/tags/project/flit');
 	});
+
+	it('passes the tag filter to search', async () => {
+		fetchMock.mockResolvedValue(
+			new Response(
+				JSON.stringify([
+					{
+						file_id: '01FILE',
+						space_id: '01SPACE',
+						space_name: 'Notes',
+						path: 'Hello.md',
+						content_sha256: 'sha',
+						title: 'Hello',
+						tags: ['alpha']
+					}
+				]),
+				{ status: 200, headers: { 'Content-Type': 'application/json' } }
+			)
+		);
+		const hits = await client.searchFiles('hello', '01SPACE', 'alpha');
+		expect(hits[0]?.tags).toEqual(['alpha']);
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/v1/search?');
+		expect(url).toContain('q=hello');
+		expect(url).toContain('space_id=01SPACE');
+		expect(url).toContain('tag=alpha');
+	});
+
+	it('downloads a space export zip with the auth header', async () => {
+		client.setToken('tok_abc');
+		fetchMock.mockResolvedValue(
+			new Response(new Blob(['zip-bytes']), {
+				status: 200,
+				headers: { 'Content-Type': 'application/zip' }
+			})
+		);
+		const blob = await client.exportSpace('01SPACE');
+		expect(blob).toBeInstanceOf(Blob);
+		expect(blob.size).toBeGreaterThan(0);
+		const url = fetchMock.mock.calls[0][0] as string;
+		expect(url).toContain('/v1/spaces/01SPACE/export');
+		const init = fetchMock.mock.calls[0][1] as RequestInit;
+		expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer tok_abc');
+	});
 });
